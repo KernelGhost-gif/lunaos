@@ -7,10 +7,10 @@
 #[cfg(not(target_os = "linux"))]
 compile_error!("luna-sys requires Linux");
 
-use luna_policyc::{Arch, BpfInsn, LandlockPlan, SeccompProgram};
+use luna_policyc::{BpfInsn, LandlockPlan, SeccompProgram};
 use std::ffi::CString;
 use std::fs::{self, File, OpenOptions};
-use std::io::{self, Read, Seek, SeekFrom, Write};
+use std::io::{self, Read, Write};
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd, RawFd};
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
@@ -510,7 +510,11 @@ pub fn apply_hardening(
 }
 
 pub fn read_version_file(path: &Path) -> io::Result<Option<u64>> {
-    let mut file = match File::open(path) {
+    let mut file = match OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_CLOEXEC | libc::O_NOFOLLOW)
+        .open(path)
+    {
         Ok(file) => file,
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
         Err(error) => return Err(error),
@@ -525,7 +529,9 @@ pub fn read_version_file(path: &Path) -> io::Result<Option<u64>> {
 
 pub fn atomic_write_version(path: &Path, version: u64) -> io::Result<()> {
     let parent = path.parent().ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "rollback counter requires a parent directory"))?;
-    let file_name = path.file_name().ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "rollback counter requires a file name"))?.to_string_lossy();
+    let file_name = path.file_name()
+        .and_then(|value| value.to_str())
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "rollback counter filename must be valid UTF-8"))?;
     let temp = parent.join(format!(".{file_name}.{}.tmp", std::process::id()));
     let mut file = OpenOptions::new().write(true).create_new(true).mode(0o600).custom_flags(libc::O_CLOEXEC | libc::O_NOFOLLOW).open(&temp)?;
     write!(file, "{version}\n")?;
