@@ -17,7 +17,7 @@
 - **Trusted updates:** TUF-style metadata, offline threshold-protected root keys, signed artifacts, freshness and rollback checks, SBOMs, build provenance and reproducible-build verification.
 - **Desktop:** a Wayland-first shell with explicit permission portals. Apps should never receive broad access to the user's home directory, global display, microphone, camera, clipboard or devices just because they were installed.
 
-The boundaries are described in [the architecture](docs/ARCHITECTURE.md), [threat model](docs/THREAT_MODEL.md), [ORBIT integration plan](docs/ORBIT_INTEGRATION.md), and [desktop UX direction](docs/DESKTOP_UX.md).
+The boundaries are described in [the architecture](docs/ARCHITECTURE.md), [threat model](docs/THREAT_MODEL.md), [ORBIT integration plan](docs/ORBIT_INTEGRATION.md), [advanced security ideas](docs/ADVANCED_SECURITY_IDEAS.md), and [desktop UX direction](docs/DESKTOP_UX.md).
 
 ## Repository layout
 
