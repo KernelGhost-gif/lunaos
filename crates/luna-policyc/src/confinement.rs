@@ -74,7 +74,8 @@ pub fn is_landlock_attenuation(baseline: &LandlockPlan, tightened: &LandlockPlan
     if tightened.minimum_abi() < baseline.minimum_abi() {
         return false;
     }
-    if tightened.handled_fs_access() & baseline.handled_fs_access() != baseline.handled_fs_access() {
+    if tightened.handled_fs_access() & baseline.handled_fs_access() != baseline.handled_fs_access()
+    {
         return false;
     }
     if tightened.handled_net_access() & baseline.handled_net_access()
@@ -277,11 +278,9 @@ mod tests {
         let base =
             compile_landlock_plan(&[("/var/lib/luna/app1".to_owned(), FsAccess::READ_WRITE)])
                 .unwrap();
-        let sub_ro = compile_landlock_plan(&[(
-            "/var/lib/luna/app1/cache".to_owned(),
-            FsAccess::READ_ONLY,
-        )])
-        .unwrap();
+        let sub_ro =
+            compile_landlock_plan(&[("/var/lib/luna/app1/cache".to_owned(), FsAccess::READ_ONLY)])
+                .unwrap();
         // READ_ONLY includes EXECUTE (bit 0) which READ_WRITE does not grant.
         assert!(!is_landlock_attenuation(&base, &sub_ro));
 
@@ -290,11 +289,9 @@ mod tests {
                 .unwrap();
         assert!(is_landlock_attenuation(&base_ro, &sub_ro));
 
-        let sibling = compile_landlock_plan(&[(
-            "/var/lib/luna/app1_other".to_owned(),
-            FsAccess::READ_ONLY,
-        )])
-        .unwrap();
+        let sibling =
+            compile_landlock_plan(&[("/var/lib/luna/app1_other".to_owned(), FsAccess::READ_ONLY)])
+                .unwrap();
         assert!(!is_landlock_attenuation(&base_ro, &sibling));
     }
 
@@ -335,9 +332,8 @@ mod tests {
         assert!(!x32.allowed);
         assert_eq!(x32.reason, SyscallReason::X32AbiBit);
 
-        let plan =
-            compile_landlock_plan(&[("/var/lib/luna/app1".to_owned(), FsAccess::READ_ONLY)])
-                .unwrap();
+        let plan = compile_landlock_plan(&[("/var/lib/luna/app1".to_owned(), FsAccess::READ_ONLY)])
+            .unwrap();
         assert_eq!(
             explain_landlock_access(&plan, "/var/lib/luna/app1/doc.txt", FsAccess::READ_ONLY)
                 .reason,

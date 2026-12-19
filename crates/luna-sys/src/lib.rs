@@ -1138,8 +1138,7 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         fs::write(dir.join("cgroup.controllers"), "cpu memory pids io\n").unwrap();
-        let profile =
-            luna_policyc::compile_cgroup_profile(64, 64 * 1024 * 1024, 50, 250).unwrap();
+        let profile = luna_policyc::compile_cgroup_profile(64, 64 * 1024 * 1024, 50, 250).unwrap();
         let cgroup = CgroupV2::create(&dir, "app-test", &profile).unwrap();
         assert_eq!(
             fs::read_to_string(cgroup.path().join("memory.max")).unwrap(),

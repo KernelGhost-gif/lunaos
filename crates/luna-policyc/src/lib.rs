@@ -8,9 +8,9 @@ use std::fmt;
 
 pub mod confinement;
 pub use confinement::{
-    ExecutionTier, FsDecisionReason, FsExplanation, RiskSignals, SyscallExplanation,
-    SyscallReason, explain_landlock_access, explain_syscall, is_cgroup_attenuation,
-    is_landlock_attenuation, required_tier, verify_no_tier_downgrade,
+    ExecutionTier, FsDecisionReason, FsExplanation, RiskSignals, SyscallExplanation, SyscallReason,
+    explain_landlock_access, explain_syscall, is_cgroup_attenuation, is_landlock_attenuation,
+    required_tier, verify_no_tier_downgrade,
 };
 
 pub const SECCOMP_RET_KILL_PROCESS: u32 = 0x8000_0000;
