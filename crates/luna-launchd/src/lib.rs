@@ -11,7 +11,7 @@ use luna_policyc::{
     Arch, FsAccess, LandlockPlan, PolicyError, SeccompProgram, compile_cgroup_profile,
     compile_landlock_plan, compile_seccomp, generate_selinux_cil,
 };
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::fmt;
 use std::fs::{File, OpenOptions};
@@ -44,21 +44,21 @@ impl fmt::Display for VerifyError {
 }
 impl std::error::Error for VerifyError {}
 
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq)]
+#[derive(Clone, Debug, Deserialize, Serialize, Eq, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Publisher {
     pub name: String,
     pub key_id: String,
 }
 
-#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, Eq, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum SandboxTier {
     Standard,
     Microvm,
 }
 
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq)]
+#[derive(Clone, Debug, Deserialize, Serialize, Eq, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct SandboxSpec {
     pub tier: SandboxTier,
@@ -70,7 +70,7 @@ fn default_network_mode() -> String {
     "none".to_owned()
 }
 
-#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, Eq, PartialEq)]
 pub enum FileAccess {
     #[serde(rename = "read")]
     Read,
@@ -79,7 +79,7 @@ pub enum FileAccess {
     #[serde(rename = "read-write")]
     ReadWrite,
 }
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq)]
+#[derive(Clone, Debug, Deserialize, Serialize, Eq, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct FileGrant {
     pub path: String,
@@ -91,13 +91,13 @@ fn default_revocable() -> bool {
     true
 }
 
-#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, Eq, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum NetworkProtocol {
     Tcp,
     Udp,
 }
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq)]
+#[derive(Clone, Debug, Deserialize, Serialize, Eq, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct NetworkGrant {
     pub protocol: NetworkProtocol,
@@ -105,7 +105,7 @@ pub struct NetworkGrant {
     pub ports: Vec<u16>,
 }
 
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq)]
+#[derive(Clone, Debug, Deserialize, Serialize, Eq, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Permissions {
     #[serde(default)]
@@ -122,7 +122,7 @@ pub struct Permissions {
     pub removable_devices: bool,
 }
 
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq)]
+#[derive(Clone, Debug, Deserialize, Serialize, Eq, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct ResourceLimits {
     pub memory_max_bytes: u64,
@@ -137,7 +137,7 @@ fn default_io_weight() -> u32 {
     100
 }
 
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq)]
+#[derive(Clone, Debug, Deserialize, Serialize, Eq, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Manifest {
     pub schema_version: u32,
@@ -151,7 +151,7 @@ pub struct Manifest {
     pub resources: ResourceLimits,
 }
 
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq)]
+#[derive(Clone, Debug, Deserialize, Serialize, Eq, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct SignedMetadataPayload {
     pub metadata_version: u64,
@@ -576,6 +576,16 @@ impl SandboxRuntime for KvmMicroVmRuntime {
     }
 }
 
+pub struct RollbackRequest<'a> {
+    pub raw_payload: &'a [u8],
+    pub signature: &'a [u8],
+    pub trusted_key: &'a [u8; 32],
+    pub expected_key_id: &'a str,
+    pub package: &'a [u8],
+    pub installed_package_path: &'a Path,
+    pub now_unix_seconds: u64,
+}
+
 #[derive(Debug)]
 pub struct RollbackLedger {
     path: PathBuf,
@@ -600,13 +610,7 @@ impl RollbackLedger {
 
     pub fn verify_and_advance(
         &self,
-        raw_payload: &[u8],
-        signature: &[u8],
-        trusted_key: &[u8; 32],
-        expected_key_id: &str,
-        package: &[u8],
-        installed_package_path: &Path,
-        now: u64,
+        request: RollbackRequest<'_>,
     ) -> Result<IntegrityVerifiedManifest, VerifyError> {
         let lock = OpenOptions::new()
             .read(true)
@@ -616,23 +620,28 @@ impl RollbackLedger {
             .custom_flags(libc::O_CLOEXEC | libc::O_NOFOLLOW)
             .open(&self.lock_path)
             .map_err(|e| VerifyError::RollbackStore(e.kind()))?;
-        luna_sys::lock_exclusive(&lock).map_err(|e| VerifyError::RollbackStore(e.kind()))?;
+        luna_sys::lock_exclusive(&lock)
+            .map_err(|e| VerifyError::RollbackStore(e.kind()))?;
         let result = (|| {
             let last = luna_sys::read_version_file(&self.path)
                 .map_err(|e| VerifyError::RollbackStore(e.kind()))?
                 .unwrap_or(0);
             let verified = verify_signed_metadata(
-                raw_payload,
-                signature,
-                trusted_key,
-                expected_key_id,
-                package,
+                request.raw_payload,
+                request.signature,
+                request.trusted_key,
+                request.expected_key_id,
+                request.package,
                 last,
-                now,
+                request.now_unix_seconds,
             )?;
-            let integrity_verified = verified.verify_installed_file(installed_package_path)?;
-            luna_sys::atomic_write_version(&self.path, integrity_verified.metadata_version())
-                .map_err(|e| VerifyError::RollbackStore(e.kind()))?;
+            let integrity_verified =
+                verified.verify_installed_file(request.installed_package_path)?;
+            luna_sys::atomic_write_version(
+                &self.path,
+                integrity_verified.metadata_version(),
+            )
+            .map_err(|e| VerifyError::RollbackStore(e.kind()))?;
             Ok(integrity_verified)
         })();
         if let Err(error) = luna_sys::unlock(&lock) {
