@@ -5,6 +5,7 @@ This is not a kernel build, runtime security test, or sandbox certification.
 """
 from __future__ import annotations
 
+import json
 import re
 import sys
 import tomllib
@@ -133,6 +134,23 @@ def main() -> None:
         policy = tomllib.loads(read_text("security/policies/default-app.toml"))
     except tomllib.TOMLDecodeError as exc:
         fail(f"default app policy is not valid TOML: {exc}")
+
+    try:
+        manifest_schema = json.loads(read_text("security/policies/app-manifest.schema.json"))
+    except json.JSONDecodeError as exc:
+        fail(f"application manifest schema is not valid JSON: {exc}")
+    permission_schema = manifest_schema.get("properties", {}).get("permissions", {})
+    explicit_permissions = {
+        "camera", "microphone", "screen_capture", "clipboard_read",
+        "clipboard_write", "location", "notifications", "removable_devices",
+    }
+    if not explicit_permissions.issubset(set(permission_schema.get("required", []))):
+        fail("application manifest schema must require every permission decision explicitly")
+    permission_properties = permission_schema.get("properties", {})
+    for permission in explicit_permissions:
+        definition = permission_properties.get(permission, {})
+        if definition.get("type") != "boolean" or definition.get("default") is not False:
+            fail(f"application permission {permission} must be a boolean defaulting to denied")
 
     if policy.get("schema_version") != 1:
         fail("default app policy schema_version must be 1")
