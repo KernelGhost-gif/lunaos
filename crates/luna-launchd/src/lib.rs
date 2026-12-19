@@ -699,11 +699,60 @@ mod tests {
 
     #[test]
     fn invalid_signature_is_rejected_before_json_parse() {
-        let result = verify_signed_metadata(b"not json", &[0; 64], &[0; 32], b"package", 0, 1);
+        let result = verify_signed_metadata(
+            b"not json",
+            &[0; 64],
+            &[0; 32],
+            "0123456789abcdef",
+            b"package",
+            0,
+            1,
+        );
         assert!(matches!(
             result,
             Err(VerifyError::InvalidPublicKey) | Err(VerifyError::InvalidSignature)
         ));
+    }
+
+    #[test]
+    fn signed_payload_must_name_the_trusted_publisher_key_id() {
+        use ed25519_dalek::{Signer, SigningKey};
+
+        let package = b"package bytes";
+        let mut manifest = sample_manifest();
+        manifest.package_digest = package_digest(package);
+        let payload = SignedMetadataPayload {
+            metadata_version: 1,
+            expires_at: 100,
+            fsverity_digest: "00".repeat(32),
+            manifest,
+        };
+        let raw = serde_json::to_vec(&payload).unwrap();
+        let signer = SigningKey::from_bytes(&[7; 32]);
+        let signature = signer.sign(&raw);
+        let public_key = signer.verifying_key().to_bytes();
+
+        assert_eq!(
+            verify_signed_metadata(
+                &raw,
+                &signature.to_bytes(),
+                &public_key,
+                "different-trusted-key",
+                package,
+                0,
+                2,
+            ),
+            Err(VerifyError::PublisherKeyIdMismatch)
+        );
+        assert!(verify_signed_metadata(
+            &raw,
+            &signature.to_bytes(),
+            &public_key,
+            "0123456789abcdef",
+            package,
+            0,
+            2,
+        ).is_ok());
     }
 
     #[test]
