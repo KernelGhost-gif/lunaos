@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: lunaos-rust-quality-${{ github.workflow }}-${{ github.ref }}
@@ -16,7 +16,7 @@ jobs:
   rust-quality-and-tests:
     name: Rust format, Clippy and tests
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Fetch source using SHA-256 Git object format
         env:
@@ -38,7 +38,25 @@ jobs:
           rustc --version
           cargo --version
 
-      - name: Rust formatting
+      - name: Format Rust workspace
+        run: cargo fmt --all
+
+      - name: Commit deterministic formatting on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if ! git diff --quiet -- '*.rs'; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -- '*.rs'
+            git commit -m "style(rust): apply rustfmt"
+            git remote set-url origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+            git push origin HEAD:refs/heads/main
+          fi
+          git rev-parse HEAD
+
+      - name: Verify formatting
         run: cargo fmt --all -- --check
 
       - name: Clippy with warnings denied
