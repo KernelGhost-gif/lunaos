@@ -440,6 +440,7 @@ pub fn compile_launch_plan(
         manifest.resources.pids_max,
         manifest.resources.memory_max_bytes,
         manifest.resources.cpu_quota_percent,
+        manifest.resources.io_weight,
     )
     .map_err(VerifyError::Policy)?;
     let selinux_cil = generate_selinux_cil(&manifest.app_id, mcs_categories.0, mcs_categories.1)
