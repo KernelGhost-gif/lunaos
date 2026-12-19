@@ -54,6 +54,19 @@ fn live_kernel_seccomp_allowlist_kills_socket_syscall() {
 }
 
 #[test]
+fn live_seccomp_tsync_kills_forbidden_syscall_in_existing_sibling_thread() {
+    let status = Command::new(probe())
+        .arg("seccomp-tsync")
+        .status()
+        .expect("launch seccomp TSYNC probe");
+    assert_eq!(
+        status.signal(),
+        Some(libc::SIGSYS),
+        "seccomp did not synchronize across an existing sibling thread: {status:?}"
+    );
+}
+
+#[test]
 fn live_kernel_close_range_removes_unapproved_descriptors() {
     let status = Command::new(probe())
         .arg("fd-close")
