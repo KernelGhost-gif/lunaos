@@ -792,31 +792,45 @@ mod kani_proofs {
 
     #[kani::proof]
     fn verify_seccomp_invariants() {
-        let program = compile_seccomp(Arch::X86_64, "strict-desktop-v1").unwrap();
-        let nr: u32 = kani::any();
-        let arch: u32 = kani::any();
-        let args: [u64; 6] = kani::any();
-        let action = evaluate_seccomp(&program, SeccompData { arch, nr, args });
-        if arch != Arch::X86_64.audit_arch() || is_hard_banned_syscall(Arch::X86_64, nr) {
-            assert_eq!(action, SECCOMP_RET_KILL_PROCESS);
-        }
-        if action == SECCOMP_RET_ALLOW {
-            assert!(!is_hard_banned_syscall(Arch::X86_64, nr));
+        for arch in [Arch::X86_64, Arch::Aarch64] {
+            let program = compile_seccomp(arch, "strict-desktop-v1").unwrap();
+            let nr: u32 = kani::any();
+            let runtime_arch: u32 = kani::any();
+            let args: [u64; 6] = kani::any();
+            let action = evaluate_seccomp(
+                &program,
+                SeccompData { arch: runtime_arch, nr, args },
+            );
+            if runtime_arch != arch.audit_arch() || is_hard_banned_syscall(arch, nr) {
+                assert_eq!(action, SECCOMP_RET_KILL_PROCESS);
+            }
+            if action == SECCOMP_RET_ALLOW {
+                assert!(!is_hard_banned_syscall(arch, nr));
+            }
+            if arch == Arch::X86_64 && nr & X32_SYSCALL_BIT != 0 {
+                assert_eq!(action, SECCOMP_RET_KILL_PROCESS);
+            }
         }
     }
 
     #[kani::proof]
-    fn verify_path_boundary_no_prefix_confusion() {
-        let suffix: u8 = kani::any();
-        let candidate = if suffix == b'/' {
-            "/var/lib/luna/app1/data"
-        } else {
-            "/var/lib/luna/app1_evil"
+    fn verify_landlock_path_confinement() {
+        let choice: u8 = kani::any();
+        let path = match choice % 4 {
+            0 => "/var/lib/luna/app1/data",
+            1 => "var/lib/luna/app1/data",
+            2 => "/var/lib/luna/app1/../app2",
+            _ => "/var/lib/luna/app1/\0escape",
         };
-        if suffix == b'/' {
-            assert!(path_is_strictly_beneath("/var/lib/luna/app1", candidate));
+        if choice % 4 == 0 {
+            let normalized = normalize_absolute_path(path).unwrap();
+            assert!(path_is_strictly_beneath("/var/lib/luna/app1", normalized.as_str()));
         } else {
-            assert!(!path_is_strictly_beneath("/var/lib/luna/app1", candidate));
+            assert!(normalize_absolute_path(path).is_err());
         }
+        assert!(!path_is_strictly_beneath(
+            "/var/lib/luna/app1",
+            "/var/lib/luna/app1_evil"
+        ));
     }
 }
