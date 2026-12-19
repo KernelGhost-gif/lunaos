@@ -352,6 +352,14 @@ pub fn install_seccomp(program: &SeccompProgram) -> io::Result<()> {
     if result == -1 {
         return Err(last_errno());
     }
+    // With SECCOMP_FILTER_FLAG_TSYNC, a positive TID is a synchronization
+    // failure (the offending thread), not success. Treat only zero as success.
+    if result != 0 {
+        return Err(io::Error::new(
+            io::ErrorKind::WouldBlock,
+            format!("seccomp TSYNC failed on thread {result}"),
+        ));
+    }
     Ok(())
 }
 
@@ -600,7 +608,7 @@ pub fn clone3_supported() -> bool {
     if result == 0 {
         return false;
     }
-    last_errno().raw_os_error() != Some(libc::ENOSYS)
+    last_errno().raw_os_error() == Some(libc::EINVAL)
 }
 
 pub fn pidfd_open(pid: libc::pid_t) -> io::Result<OwnedFd> {
