@@ -18,11 +18,16 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Checkout source
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        with:
-          ref: ${{ github.ref }}
-          persist-credentials: false
+      # This repository uses Git's SHA-256 object format. actions/checkout
+      # currently initializes a SHA-1 repository and cannot fetch it.
+      - name: Fetch source using SHA-256 Git object format
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          git init --object-format=sha256 --initial-branch=ci
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --no-tags --depth=1 origin "$REF"
+          git checkout --detach FETCH_HEAD
 
-      - name: Validate kernel and app policy consistency
+      - name: Validate hardening inputs
         run: python3 scripts/check_security_baseline.py
