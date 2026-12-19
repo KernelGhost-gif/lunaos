@@ -16,6 +16,7 @@ use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 
 const SECCOMP_SET_MODE_FILTER: libc::c_uint = 1;
+const SECCOMP_FILTER_FLAG_TSYNC: libc::c_uint = 1;
 const LANDLOCK_CREATE_RULESET_VERSION: libc::c_uint = 1;
 const SO_PEERPIDFD: libc::c_int = 77;
 const LANDLOCK_RULE_PATH_BENEATH: libc::c_uint = 1;
@@ -179,6 +180,31 @@ fn close_fd(fd: RawFd) {
     }
 }
 
+/// The strict confinement setup must run in a freshly re-execed,
+/// single-threaded helper. Landlock restrictions and Linux credentials are
+/// thread-scoped; existing sibling threads would otherwise retain authority.
+pub fn require_single_threaded() -> io::Result<()> {
+    let tasks = fs::read_dir("/proc/self/task")?;
+    let mut count = 0_usize;
+    for task in tasks {
+        task?;
+        count += 1;
+        if count > 1 {
+            return Err(io::Error::new(
+                io::ErrorKind::WouldBlock,
+                "security setup requires a single-threaded re-exec helper",
+            ));
+        }
+    }
+    if count != 1 {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "cannot determine current thread count",
+        ));
+    }
+    Ok(())
+}
+
 pub fn set_no_new_privs() -> io::Result<()> {
     // SAFETY: PR_SET_NO_NEW_PRIVS takes scalar arguments and no pointers.
     let result = unsafe { libc::prctl(libc::PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) };
@@ -199,6 +225,7 @@ pub fn set_dumpable(enabled: bool) -> io::Result<()> {
 }
 
 pub fn drop_all_capabilities() -> io::Result<()> {
+    require_single_threaded()?;
     // Drop the bounding set before clearing the effective, permitted and inheritable sets.
     for capability in 0..=PR_CAP_LAST_CAP_MAX {
         // SAFETY: PR_CAPBSET_DROP consumes only a scalar capability number.
@@ -445,11 +472,27 @@ pub fn open_file_readonly_beneath(path: &Path) -> io::Result<File> {
 }
 
 pub fn apply_landlock_plan(plan: &LandlockPlan) -> io::Result<()> {
+    require_single_threaded()?;
+    // Never let a manually constructed plan lower the project security floor.
+    let required_abi = plan.minimum_abi().max(5);
+    let required_fs_access = (1_u64 << 16) - 1;
+    let required_net_access = (1_u64 << 2) - 1;
+    if plan.handled_fs_access() & required_fs_access != required_fs_access
+        || plan.handled_net_access() & required_net_access != required_net_access
+        || plan.handled_fs_access() & !required_fs_access != 0
+        || plan.handled_net_access() & !required_net_access != 0
+        || plan.rules().iter().any(|rule| rule.access().bits() & !plan.handled_fs_access() != 0)
+    {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "Landlock plan is missing required handled rights or contains invalid grants",
+        ));
+    }
     let abi = landlock_abi()?;
-    if abi < plan.minimum_abi {
+    if abi < required_abi {
         return Err(io::Error::new(
             io::ErrorKind::Unsupported,
-            format!("Landlock ABI {abi} is below required {}", plan.minimum_abi),
+            format!("Landlock ABI {abi} is below required {required_abi}"),
         ));
     }
     set_no_new_privs()?;
@@ -516,6 +559,7 @@ pub fn apply_landlock_plan(plan: &LandlockPlan) -> io::Result<()> {
 }
 
 pub fn set_mounts_private() -> io::Result<()> {
+    require_single_threaded()?;
     // SAFETY: mount with null source/type/data is valid for MS_REC | MS_PRIVATE propagation change.
     let result = unsafe {
         libc::mount(
@@ -533,6 +577,7 @@ pub fn set_mounts_private() -> io::Result<()> {
 }
 
 pub fn unshare_namespaces(flags: libc::c_int) -> io::Result<()> {
+    require_single_threaded()?;
     if flags & libc::CLONE_NEWPID != 0 {
         return Err(io::Error::new(
             io::ErrorKind::Unsupported,
@@ -899,6 +944,7 @@ pub fn apply_hardening(
     seccomp: &SeccompProgram,
     keep_fds: &[RawFd],
 ) -> io::Result<()> {
+    require_single_threaded()?;
     set_no_new_privs()?;
     set_dumpable(false)?;
     drop_all_capabilities()?;
