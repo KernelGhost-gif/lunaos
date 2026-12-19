@@ -5,6 +5,7 @@
 //! SCM_RIGHTS transport and peer-credential syscalls are isolated in luna-sys.
 
 use std::fmt;
+use subtle::ConstantTimeEq;
 
 pub const MAX_IPC_FRAME: usize = 64 * 1024;
 pub const MAX_PASSED_FDS: usize = 4;
@@ -154,11 +155,7 @@ impl CapabilityGrant {
 }
 
 fn constant_time_eq(a: &[u8; 32], b: &[u8; 32]) -> bool {
-    let mut difference = 0_u8;
-    for index in 0..32 {
-        difference |= a[index] ^ b[index];
-    }
-    difference == 0
+    bool::from(a.ct_eq(b))
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
