@@ -26,6 +26,7 @@ static void say(const char *message, long length) {
 __attribute__((noreturn)) void _start(void) {
     /* Executing code from an ungranted writable host path must fail even
        though execve itself is permitted for already-verified app images. */
-    (void)sc3(SYS_execve, (long)"/tmp/lunaos-untrusted-data/evil", 0, 0);
+    long result = sc3(SYS_execve, (long)"/tmp/lunaos-untrusted-data/evil", 0, 0);
+    if (result == -13 || result == -1) finish(0);
     finish(17);
 }
