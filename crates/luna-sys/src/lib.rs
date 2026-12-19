@@ -345,7 +345,7 @@ pub fn install_seccomp(program: &SeccompProgram) -> io::Result<()> {
         libc::syscall(
             libc::SYS_seccomp,
             SECCOMP_SET_MODE_FILTER,
-            0_u32,
+            SECCOMP_FILTER_FLAG_TSYNC,
             &filter_program as *const libc::sock_fprog,
         )
     };
