@@ -18,10 +18,6 @@ __attribute__((noreturn)) static void finish(int code) {
     for (;;) { }
 }
 
-static void say(const char *message, long length) {
-    (void)sc3(SYS_write, 1, (long)message, length);
-}
-
 #define SYS_clone 56
 #define SIGCHLD 17
 __attribute__((noreturn)) void _start(void) {
