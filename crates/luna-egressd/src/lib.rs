@@ -43,6 +43,10 @@ pub fn normalize_host(host: &str) -> Result<String, EgressError> {
         host.bytes().any(|b| b.is_ascii_control() || b == b'/' || b == b'\\' || b == b'@' || b == b'%') {
         return Err(EgressError::InvalidHost);
     }
+    // Canonical IP literals are accepted separately from DNS labels.
+    if let Ok(ip) = host.parse::<IpAddr>() {
+        return Ok(ip.to_string());
+    }
     let trimmed = host.strip_suffix('.').unwrap_or(host);
     let lowered = trimmed.to_ascii_lowercase();
     if lowered.is_empty() || lowered.starts_with('.') || lowered.ends_with('.') || lowered.contains("..") {
@@ -68,7 +72,7 @@ fn ipv4_is_public(ip: Ipv4Addr) -> bool {
     if ip.is_unspecified() || ip.is_loopback() || ip.is_private() ||
         ip.is_link_local() || ip.is_multicast() || ip.is_broadcast() { return false; }
     if a == 0 || a >= 224 || (a == 100 && (64..=127).contains(&b)) ||
-        (a == 192 && (b == 0 || b == 0 && c == 0)) ||
+        (a == 192 && b == 0 && c == 0) ||
         (a == 192 && b == 0 && c == 2) ||
         (a == 192 && b == 88 && c == 99) ||
         (a == 198 && (b == 18 || b == 19)) ||
@@ -92,7 +96,7 @@ fn ipv6_is_public(ip: Ipv6Addr) -> bool {
     if octets[..4] == [0x00, 0x64, 0xff, 0x9b] { return false; }
     // 6to4 and Teredo embed IPv4 addresses and are not accepted by default.
     if octets[0] == 0x20 && octets[1] == 0x02 { return false; }
-    if octets[..4] == [0x20, 0x01, 0x00, 0x00] { return false; }
+    if octets[0] == 0x20 && octets[1] == 0x01 && (octets[2] & 0xfe) == 0x00 { return false; }
     // Documentation prefix 2001:db8::/32.
     if octets[..4] == [0x20, 0x01, 0x0d, 0xb8] { return false; }
     true
