@@ -18,7 +18,7 @@ __attribute__((noreturn)) static void finish(int code) {
     for (;;) { }
 }
 
-static void say(const char *message, long length) {
+__attribute__((unused)) static void say(const char *message, long length) {
     (void)sc3(SYS_write, 1, (long)message, length);
 }
 
