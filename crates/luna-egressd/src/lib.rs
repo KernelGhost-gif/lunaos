@@ -318,18 +318,54 @@ mod kani_proofs {
         let c: u8 = kani::any();
         let d: u8 = kani::any();
         let ip = Ipv4Addr::new(a, b, c, d);
-        let is_reserved = a == 0
+        let blocked_v4 = a == 0
             || a == 10
             || a == 127
             || a >= 224
+            || (a == 100 && (64..=127).contains(&b))
             || (a == 169 && b == 254)
             || (a == 172 && (16..=31).contains(&b))
+            || (a == 192 && b == 0 && (c == 0 || c == 2))
+            || (a == 192 && b == 88 && c == 99)
             || (a == 192 && b == 168)
-            || (a == 100 && (64..=127).contains(&b))
-            || (a == 192 && b == 0 && c == 2)
-            || (a == 198 && (b == 18 || b == 19));
-        if is_reserved {
+            || (a == 198 && (b == 18 || b == 19))
+            || (a == 198 && b == 51 && c == 100)
+            || (a == 203 && b == 0 && c == 113);
+        if blocked_v4 {
             assert!(!ipv4_is_public(ip));
         }
+
+        let mapped = Ipv6Addr::new(
+            0, 0, 0, 0, 0, 0xffff,
+            u16::from_be_bytes([a, b]),
+            u16::from_be_bytes([c, d]),
+        );
+        if blocked_v4 {
+            assert!(!ipv6_is_public(mapped));
+        }
+
+        let allowed_rule = [EgressRule {
+            host: "allowed.example".to_owned(),
+            protocol: Protocol::Tcp,
+            ports: vec![443],
+        }];
+        let public_address = ["93.184.216.34".parse().unwrap()];
+        let requested_port: u16 = kani::any();
+        if requested_port != 443 {
+            assert_eq!(
+                validate_destination(
+                    "allowed.example", Protocol::Tcp, requested_port,
+                    &public_address, &allowed_rule,
+                ),
+                Err(EgressError::NotAllowlisted)
+            );
+        }
+        assert_eq!(
+            validate_destination(
+                "unlisted.example", Protocol::Tcp, 443,
+                &public_address, &allowed_rule,
+            ),
+            Err(EgressError::NotAllowlisted)
+        );
     }
 }
