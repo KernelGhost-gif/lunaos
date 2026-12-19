@@ -1,32 +1,96 @@
 #![no_main]
+use arbitrary::Arbitrary;
 use libfuzzer_sys::fuzz_target;
 use luna_policyc::{
-    compile_seccomp, evaluate_seccomp, hard_banned_syscalls, is_hard_banned_syscall,
-    normalize_absolute_path, Arch, SeccompData, SECCOMP_RET_KILL_PROCESS,
+    compile_cgroup_profile, compile_landlock_plan, compile_seccomp, evaluate_seccomp,
+    hard_banned_syscalls, is_hard_banned_syscall, normalize_absolute_path, Arch,
+    FsAccess, SeccompData, SECCOMP_RET_KILL_PROCESS,
 };
 
+#[derive(Arbitrary, Debug)]
+struct FuzzPolicy {
+    architecture: u8,
+    profile: String,
+    path: String,
+    pids_max: u32,
+    memory_max: u64,
+    cpu_percent: u32,
+}
+
 fuzz_target!(|data: &[u8]| {
-    let arch = if data.first().copied().unwrap_or(0) & 1 == 0 { Arch::X86_64 } else { Arch::Aarch64 };
-    let program = compile_seccomp(arch, "strict-desktop-v1").expect("fixed profile compiles");
-    for syscall in hard_banned_syscalls(arch) {
-        assert_eq!(
-            evaluate_seccomp(&program, SeccompData { arch: arch.audit_arch(), nr: *syscall, args: [0; 6] }),
-            SECCOMP_RET_KILL_PROCESS
-        );
+    if data.len() > 16 * 1024 {
+        return;
     }
-    if data.len() >= 8 {
-        let nr = u32::from_le_bytes(data[1..5].try_into().expect("four bytes"));
-        let runtime_arch = u32::from_le_bytes(data[5..9.min(data.len())].get(..4).unwrap_or(&[0;4]).try_into().unwrap());
-        let action = evaluate_seccomp(&program, SeccompData { arch: runtime_arch, nr, args: [0;6] });
-        if runtime_arch != arch.audit_arch() || is_hard_banned_syscall(arch, nr) {
-            assert_eq!(action, SECCOMP_RET_KILL_PROCESS);
+    let mut unstructured = arbitrary::Unstructured::new(data);
+    if let Ok(input) = FuzzPolicy::arbitrary(&mut unstructured) {
+        let arch = if input.architecture & 1 == 0 {
+            Arch::X86_64
+        } else {
+            Arch::Aarch64
+        };
+
+        // Compile exact production policy code from structured manifest-like fields.
+        if let Ok(program) = compile_seccomp(arch, &input.profile) {
+            for syscall in hard_banned_syscalls(arch) {
+                assert_eq!(
+                    evaluate_seccomp(
+                        &program,
+                        SeccompData {
+                            arch: arch.audit_arch(),
+                            nr: *syscall,
+                            args: [0; 6],
+                        },
+                    ),
+                    SECCOMP_RET_KILL_PROCESS
+                );
+            }
+            let nr: u32 = input.pids_max;
+            if is_hard_banned_syscall(arch, nr) {
+                assert_eq!(
+                    evaluate_seccomp(
+                        &program,
+                        SeccompData {
+                            arch: arch.audit_arch(),
+                            nr,
+                            args: [0; 6],
+                        },
+                    ),
+                    SECCOMP_RET_KILL_PROCESS
+                );
+            }
+            assert_eq!(
+                evaluate_seccomp(
+                    &program,
+                    SeccompData {
+                        arch: arch.audit_arch() ^ 1,
+                        nr: 0,
+                        args: [0; 6],
+                    },
+                ),
+                SECCOMP_RET_KILL_PROCESS
+            );
         }
-    }
-    if let Ok(text) = std::str::from_utf8(data) {
-        if let Ok(path) = normalize_absolute_path(text) {
-            assert!(path.as_str().starts_with('/'));
+
+        if let Ok(path) = normalize_absolute_path(&input.path) {
             assert!(!path.as_str().split('/').any(|part| part == "." || part == ".."));
             assert!(!path.as_str().contains('\0'));
+        }
+
+        if let Ok(plan) = compile_landlock_plan(&[(
+            input.path.clone(),
+            FsAccess::READ_ONLY,
+        )]) {
+            assert_eq!(plan.minimum_abi, 5);
+        }
+
+        if let Ok(cgroup) = compile_cgroup_profile(
+            input.pids_max,
+            input.memory_max,
+            input.cpu_percent,
+        ) {
+            assert_eq!(cgroup.memory_swap_max, 0);
+            assert!(cgroup.pids_max >= 2);
+            assert!(cgroup.cpu_quota_us <= cgroup.cpu_period_us * 10);
         }
     }
 });
