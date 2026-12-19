@@ -25,6 +25,7 @@ const OPENAT2_SYSCALL: libc::c_long = 437;
 const CLONE3_SYSCALL: libc::c_long = 435;
 const PIDFD_OPEN_SYSCALL: libc::c_long = 434;
 const FS_IOC_MEASURE_VERITY: libc::c_ulong = 0xc004_6686;
+const FS_VERITY_HASH_ALG_SHA256: u16 = 1;
 const KVM_GET_API_VERSION: libc::c_ulong = 0xae00;
 const KVM_API_VERSION: i32 = 12;
 const CLOSE_RANGE: libc::c_long = 436;
@@ -795,10 +796,10 @@ pub fn measure_fsverity_sha256(file: &File) -> io::Result<[u8; 32]> {
     if result == -1 {
         return Err(last_errno());
     }
-    if digest.digest_size != 32 {
+    if digest.digest_algorithm != FS_VERITY_HASH_ALG_SHA256 || digest.digest_size != 32 {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
-            "fs-verity returned a non-SHA256 digest",
+            "fs-verity returned a digest other than SHA-256",
         ));
     }
     Ok(digest.digest)
