@@ -387,6 +387,52 @@ fn open_path_beneath_root(path: &str) -> io::Result<OwnedFd> {
     Ok(unsafe { OwnedFd::from_raw_fd(raw) })
 }
 
+/// Open an absolute path without following symlinks or magic links in any
+/// component. The returned descriptor pins the resolved inode across later
+/// verification, avoiding path re-resolution races after validation.
+pub fn open_file_readonly_beneath(path: &Path) -> io::Result<File> {
+    let relative = path
+        .to_str()
+        .and_then(|value| value.strip_prefix('/'))
+        .filter(|value| !value.is_empty())
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "path must be absolute UTF-8"))?;
+    let relative = CString::new(relative.as_bytes())
+        .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "NUL in path"))?;
+    // SAFETY: open() receives a static NUL-terminated root path and scalar flags.
+    let root_fd = unsafe { libc::open(c"/".as_ptr(), libc::O_PATH | libc::O_CLOEXEC) };
+    if root_fd == -1 {
+        return Err(last_errno());
+    }
+    let how = OpenHow {
+        flags: (libc::O_RDONLY | libc::O_CLOEXEC) as u64,
+        mode: 0,
+        resolve: RESOLVE_BENEATH | RESOLVE_NO_MAGICLINKS | RESOLVE_NO_SYMLINKS,
+    };
+    // SAFETY: root_fd is a valid directory FD; relative is NUL-terminated; how is fully initialized.
+    let result = unsafe {
+        libc::syscall(
+            OPENAT2_SYSCALL,
+            root_fd,
+            relative.as_ptr(),
+            &how as *const OpenHow,
+            std::mem::size_of::<OpenHow>(),
+        )
+    };
+    let error = if result == -1 { Some(last_errno()) } else { None };
+    close_fd(root_fd);
+    if let Some(error) = error {
+        return Err(error);
+    }
+    let raw = i32::try_from(result)
+        .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "invalid verified file FD"))?;
+    // SAFETY: openat2 returned a newly owned read-only descriptor on success.
+    let file = unsafe { File::from_raw_fd(raw) };
+    if !file.metadata()?.is_file() {
+        return Err(io::Error::new(io::ErrorKind::InvalidInput, "verified package path is not a regular file"));
+    }
+    Ok(file)
+}
+
 pub fn apply_landlock_plan(plan: &LandlockPlan) -> io::Result<()> {
     let abi = landlock_abi()?;
     if abi < plan.minimum_abi {
