@@ -818,7 +818,7 @@ mod tests {
 
     #[test]
     fn cgroup_has_zero_swap_and_bounded_quota() {
-        let p = compile_cgroup_profile(128, 512 * 1024 * 1024, 25).unwrap();
+        let p = compile_cgroup_profile(128, 512 * 1024 * 1024, 25, 100).unwrap();
         assert_eq!(p.memory_swap_max, 0);
         assert_eq!(p.cpu_quota_us, 25_000);
         assert_eq!(p.cpu_period_us, 100_000);
