@@ -72,7 +72,7 @@ impl CgroupV2 {
             ));
         }
         let controllers = fs::read_to_string(root.join("cgroup.controllers"))?;
-        for required in ["cpu", "memory", "pids"] {
+        for required in ["cpu", "memory", "pids", "io"] {
             if !controllers.split_whitespace().any(|v| v == required) {
                 return Err(io::Error::new(
                     io::ErrorKind::Unsupported,
