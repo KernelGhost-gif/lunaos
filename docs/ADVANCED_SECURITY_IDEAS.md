@@ -67,6 +67,66 @@ For updates, use A/B slots and retain a known-good bootable system image until h
 
 Generate structured local security events for policy denials, unexpected syscalls, broker failures, failed integrity checks and sandbox teardown errors. Keep telemetry local by default. Users should be able to inspect and export a redacted diagnostic bundle. Do not upload document names, URLs, microphone history or process arguments to a remote service by default.
 
+## 11. Monotonic policy-attenuation algebra & live "ratchet mode"
+
+*Status: pure-core primitives implemented in `crates/luna-policyc/src/confinement.rs`; runtime launcher integration pending.*
+
+Allow an application or supervisor to tighten its sandbox *after* startup (for example, right after loading a config or finishing initialization) while proving mathematically that authority can never widen. Define a partial order over execution tiers (`StandardContainer < MicroVm`), Landlock plans, and cgroup v2 resource profiles, and fail closed on any downgrade, unhandled right drop, path expansion, or resource cap increase.
+
+## 12. Kernel-free policy explanation ("Why Allowed / Why Denied")
+
+*Status: pure-core explainers implemented in `crates/luna-policyc/src/confinement.rs`; desktop UI integration pending.*
+
+Every denial or grant in the desktop permissions inspector should be backed by a deterministic explainer wired directly to the exact enforcement model (`evaluate_seccomp` and `compile_landlock_plan`). Explanations report the precise rule or invariant triggered (e.g., `WxMemoryMapping`, `X32AbiBit`, `HardBanned`, `NoCoveringRule`, `AccessNotGranted`) so the UI never disagrees with what the kernel actually enforces.
+
+## 13. Policy-generation revocation epochs
+
+*Status: pure-core `RevocationEpoch` and `EpochBoundGrant` implemented in `crates/luna-portald/src/lib.rs`; broker transport integration pending.*
+
+Bind every issued capability grant to a monotonically increasing, overflow-safe `u64` policy generation. When a user revokes a permission or updates an app's manifest, incrementing the epoch invalidates every prior grant in O(1) without tracking individual tokens or trusting cached state inside the app.
+
+## 14. Hardware memory-safety profiles (ARM MTE & CET/GCS)
+
+*Status: proposed.*
+
+On capable hardware, add opt-in strict enforcement profiles that enable synchronous ARM Memory Tagging Extension (MTE) for user-space allocators and hardware shadow stacks (x86_64 Intel CET / ARM GCS) for system brokers and high-risk desktop services. Treat hardware tag/control-flow faults as immediate `KILL_PROCESS` security events recorded in local telemetry.
+
+## 15. Differential seccomp oracle testing (verifier vs live kernel)
+
+*Status: proposed.*
+
+Pair `luna-policyc::evaluate_seccomp` with a disposable Linux harness that installs the exact compiled BPF program and invokes sampled syscall vectors across both `x86_64` and `aarch64`. Any divergence between the pure-core model and actual kernel enforcement fails CI, catching subtle ABI, offset, jump-target, or x32-bit bugs before they ship.
+
+## 16. Canary honey-paths & tripwire capabilities
+
+*Status: proposed.*
+
+Mount synthetic, zero-authority decoy credentials and sentinel files inside selected app sandboxes. Legitimate code has no reason to open them; any access immediately emits a high-confidence local security alert, increments the app's `RevocationEpoch`, and optionally quarantines future launches into the `MicroVm` tier.
+
+## 17. Local append-only policy transparency log
+
+*Status: proposed.*
+
+Maintain a local, hash-chained transparency log recording every activated package digest, publisher key ID, compiled policy digest, and execution tier on the device. Even if an online update key or installer component is temporarily compromised, offline verification can detect silent retroactive policy widening or missing activation entries.
+
+## 18. Clipboard taint tracking & semantic egress gates
+
+*Status: proposed.*
+
+Tag clipboard payloads copied from password managers, terminal secrets, or marked private surfaces with ephemeral sensitivity metadata inside the Wayland compositor broker. Warn or require explicit step-up confirmation before pasting tainted content into network-exposed apps or legacy compatibility tiers, without exposing clipboard contents to background listeners.
+
+## 19. Ephemeral cryptographic shred-on-exit for private sessions
+
+*Status: proposed (addresses the SSD/CoW erasure limitation noted in idea #5).*
+
+Encrypt each private-session writable overlay with a fresh in-memory random symmetric key held solely by the runtime supervisor (never written to disk or swap). On exit, zeroize and discard the key so residual ciphertext blocks on SSDs and copy-on-write filesystems become cryptographically unrecoverable without waiting for TRIM or full-device overwrite.
+
+## 20. Single-use, MIME-typed transfer envelopes for drag-and-drop
+
+*Status: proposed.*
+
+Replace ambient clipboard and drag-and-drop access with explicit, single-use transfer envelopes scoped to the target window identity, a declared MIME type allow-list, byte-size ceiling, and short TTL. Strip dangerous metadata or active content via a disposable converter microVM before handing the sanitized payload to the recipient app.
+
 ## Prioritization
 
 1. Correct per-app identity and sandbox launch boundary.

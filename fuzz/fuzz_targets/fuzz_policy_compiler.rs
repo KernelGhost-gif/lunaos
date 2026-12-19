@@ -15,6 +15,7 @@ struct FuzzPolicy {
     pids_max: u32,
     memory_max: u64,
     cpu_percent: u32,
+    io_weight: u32,
 }
 
 fuzz_target!(|data: &[u8]| {
@@ -87,10 +88,12 @@ fuzz_target!(|data: &[u8]| {
             input.pids_max,
             input.memory_max,
             input.cpu_percent,
+            input.io_weight,
         ) {
             assert_eq!(cgroup.memory_swap_max(), 0);
             assert!(cgroup.pids_max() >= 2);
             assert!(cgroup.cpu_quota_us() <= cgroup.cpu_period_us() * 10);
+            assert!((1..=10_000).contains(&cgroup.io_weight()));
         }
     }
 });

@@ -23,6 +23,7 @@ pub enum PortalError {
     WrongResource,
     InvalidFrame,
     FrameTooLarge,
+    StaleGeneration,
 }
 impl fmt::Display for PortalError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -222,6 +223,81 @@ pub fn parse_bounded_frame(input: &[u8]) -> Result<&[u8], PortalError> {
     Ok(&input[4..])
 }
 
+/// Monotonic policy-generation counter for instant bulk revocation.
+/// Advancing the epoch immediately invalidates every grant issued under an
+/// earlier generation without needing to track or rewrite individual tokens.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct RevocationEpoch {
+    generation: u64,
+}
+
+impl RevocationEpoch {
+    pub const fn new(initial: u64) -> Self {
+        Self {
+            generation: initial,
+        }
+    }
+
+    pub const fn current(self) -> u64 {
+        self.generation
+    }
+
+    /// Strictly advance the policy generation. Never wraps around on overflow.
+    pub fn advance(&mut self) -> Result<u64, PortalError> {
+        let next = self
+            .generation
+            .checked_add(1)
+            .ok_or(PortalError::InvalidGrant)?;
+        self.generation = next;
+        Ok(next)
+    }
+
+    /// Validate that a grant's recorded generation matches the active epoch.
+    pub fn verify(self, grant_generation: u64) -> Result<(), PortalError> {
+        if grant_generation != self.generation {
+            return Err(PortalError::StaleGeneration);
+        }
+        Ok(())
+    }
+}
+
+/// A capability grant pinned to the policy generation in which it was issued.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct EpochBoundGrant {
+    pub grant: CapabilityGrant,
+    pub policy_generation: u64,
+}
+
+impl EpochBoundGrant {
+    pub fn issue(
+        epoch: RevocationEpoch,
+        token: [u8; 32],
+        peer: &PeerIdentity,
+        resource_id: &str,
+        scope: GrantScope,
+        issued_at: u64,
+        expires_at: u64,
+    ) -> Result<Self, PortalError> {
+        let grant = CapabilityGrant::issue(token, peer, resource_id, scope, issued_at, expires_at)?;
+        Ok(Self {
+            grant,
+            policy_generation: epoch.current(),
+        })
+    }
+
+    pub fn authorize(
+        &mut self,
+        epoch: RevocationEpoch,
+        token: &[u8; 32],
+        peer: &PeerIdentity,
+        resource_id: &str,
+        now: u64,
+    ) -> Result<(), PortalError> {
+        epoch.verify(self.policy_generation)?;
+        self.grant.authorize(token, peer, resource_id, now)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -303,14 +379,49 @@ mod tests {
             parse_bounded_frame(&[0, 0, 0, 3, b'a', b'b', b'c']),
             Ok(&b"abc"[..])
         );
+        let mut max_frame = Vec::with_capacity(4 + MAX_IPC_FRAME);
+        max_frame.extend_from_slice(&(MAX_IPC_FRAME as u32).to_be_bytes());
+        max_frame.resize(4 + MAX_IPC_FRAME, b'z');
+        assert_eq!(
+            parse_bounded_frame(&max_frame).map(|b| b.len()),
+            Ok(MAX_IPC_FRAME)
+        );
         assert_eq!(
             parse_bounded_frame(&[0, 1, 0, 0]),
+            Err(PortalError::InvalidFrame)
+        );
+        assert_eq!(
+            parse_bounded_frame(&[0, 1, 0, 1]),
             Err(PortalError::FrameTooLarge)
         );
         assert_eq!(
             parse_bounded_frame(&[0, 0, 0, 2, b'a']),
             Err(PortalError::InvalidFrame)
         );
+    }
+
+    #[test]
+    fn epoch_revocation_invalidates_prior_grants() {
+        let p = peer("org.lunaos.editor", 1, 123);
+        let mut epoch = RevocationEpoch::new(1);
+        let mut bound = EpochBoundGrant::issue(
+            epoch,
+            [9; 32],
+            &p,
+            "camera:0",
+            GrantScope::ThisSession,
+            1,
+            100,
+        )
+        .unwrap();
+        assert_eq!(bound.authorize(epoch, &[9; 32], &p, "camera:0", 2), Ok(()));
+        assert_eq!(epoch.advance(), Ok(2));
+        assert_eq!(
+            bound.authorize(epoch, &[9; 32], &p, "camera:0", 3),
+            Err(PortalError::StaleGeneration)
+        );
+        let mut max_epoch = RevocationEpoch::new(u64::MAX);
+        assert_eq!(max_epoch.advance(), Err(PortalError::InvalidGrant));
     }
 
     proptest! {
@@ -328,6 +439,7 @@ mod kani_proofs {
     use super::*;
 
     #[kani::proof]
+    #[kani::unwind(40)]
     fn verify_portal_state_machine() {
         let peer = PeerIdentity {
             app_id: "app-a".into(),
@@ -387,5 +499,25 @@ mod kani_proofs {
             Err(PortalError::Expired)
         );
         assert_eq!(expired.state(), GrantState::Expired);
+    }
+
+    #[kani::proof]
+    fn verify_revocation_epoch_monotonicity() {
+        let initial: u64 = kani::any();
+        let grant_gen: u64 = kani::any();
+        let mut epoch = RevocationEpoch::new(initial);
+        match epoch.advance() {
+            Ok(next) => {
+                assert!(next > initial);
+                assert_eq!(epoch.current(), next);
+                if grant_gen != next {
+                    assert_eq!(epoch.verify(grant_gen), Err(PortalError::StaleGeneration));
+                } else {
+                    assert_eq!(epoch.verify(grant_gen), Ok(()));
+                }
+            }
+            Err(PortalError::InvalidGrant) => assert_eq!(initial, u64::MAX),
+            Err(_) => unreachable!(),
+        }
     }
 }

@@ -90,6 +90,7 @@ impl CgroupV2 {
                 "cpu.max",
                 format!("{} {}", profile.cpu_quota_us(), profile.cpu_period_us()),
             ),
+            ("io.weight", format!("default {}", profile.io_weight())),
         ];
         for (file, value) in writes {
             if let Err(error) = fs::write(path.join(file), value) {
@@ -1128,6 +1129,42 @@ mod tests {
         assert_eq!(read_version_file(&path).unwrap(), None);
         atomic_write_version(&path, 7).unwrap();
         assert_eq!(read_version_file(&path).unwrap(), Some(7));
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn cgroup_v2_writes_all_limits_including_io_weight() {
+        let dir = std::env::temp_dir().join(format!("luna-cgroup-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("cgroup.controllers"), "cpu memory pids io\n").unwrap();
+        let profile =
+            luna_policyc::compile_cgroup_profile(64, 64 * 1024 * 1024, 50, 250).unwrap();
+        let cgroup = CgroupV2::create(&dir, "app-test", &profile).unwrap();
+        assert_eq!(
+            fs::read_to_string(cgroup.path().join("memory.max")).unwrap(),
+            (64 * 1024 * 1024).to_string()
+        );
+        assert_eq!(
+            fs::read_to_string(cgroup.path().join("memory.swap.max")).unwrap(),
+            "0"
+        );
+        assert_eq!(
+            fs::read_to_string(cgroup.path().join("pids.max")).unwrap(),
+            "64"
+        );
+        assert_eq!(
+            fs::read_to_string(cgroup.path().join("cpu.max")).unwrap(),
+            "50000 100000"
+        );
+        assert_eq!(
+            fs::read_to_string(cgroup.path().join("io.weight")).unwrap(),
+            "default 250"
+        );
+        cgroup.remove().unwrap();
+
+        fs::write(dir.join("cgroup.controllers"), "cpu memory pids\n").unwrap();
+        assert!(CgroupV2::create(&dir, "app-missing-io", &profile).is_err());
         fs::remove_dir_all(dir).unwrap();
     }
 }

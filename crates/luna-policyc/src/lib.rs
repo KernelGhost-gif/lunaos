@@ -6,6 +6,13 @@
 
 use std::fmt;
 
+pub mod confinement;
+pub use confinement::{
+    ExecutionTier, FsDecisionReason, FsExplanation, RiskSignals, SyscallExplanation,
+    SyscallReason, explain_landlock_access, explain_syscall, is_cgroup_attenuation,
+    is_landlock_attenuation, required_tier, verify_no_tier_downgrade,
+};
+
 pub const SECCOMP_RET_KILL_PROCESS: u32 = 0x8000_0000;
 pub const SECCOMP_RET_ALLOW: u32 = 0x7fff_0000;
 const BPF_LD_W_ABS: u16 = 0x20;
@@ -251,6 +258,7 @@ pub enum PolicyError {
     InvalidCategories,
     InvalidResourceLimits,
     ArithmeticOverflow,
+    TierDowngrade,
 }
 
 impl fmt::Display for PolicyError {
@@ -462,16 +470,28 @@ impl NormalizedPath {
 }
 
 pub fn normalize_absolute_path(path: &str) -> Result<NormalizedPath, PolicyError> {
-    if path.is_empty() || !path.starts_with('/') || path.contains('\0') || path.contains('\\') {
+    let bytes = path.as_bytes();
+    if bytes.len() < 2 || bytes[0] != b'/' || bytes[bytes.len() - 1] == b'/' {
         return Err(PolicyError::InvalidPath);
     }
-    if path == "/" || path.ends_with('/') || path.contains("//") {
-        return Err(PolicyError::InvalidPath);
-    }
-    for component in path.split('/').skip(1) {
-        if component.is_empty() || component == "." || component == ".." {
+    let mut i = 1_usize;
+    while i < bytes.len() {
+        let start = i;
+        while i < bytes.len() && bytes[i] != b'/' {
+            let b = bytes[i];
+            if b == b'\0' || b == b'\\' {
+                return Err(PolicyError::InvalidPath);
+            }
+            i += 1;
+        }
+        let len = i - start;
+        if len == 0
+            || (len == 1 && bytes[start] == b'.')
+            || (len == 2 && bytes[start] == b'.' && bytes[start + 1] == b'.')
+        {
             return Err(PolicyError::InvalidPath);
         }
+        i += 1;
     }
     Ok(NormalizedPath(path.to_owned()))
 }
@@ -486,9 +506,9 @@ pub fn path_is_strictly_beneath(parent: &str, child: &str) -> bool {
     if parent == "/" {
         return child.len() > 1;
     }
-    child
-        .strip_prefix(parent)
-        .is_some_and(|suffix| suffix.starts_with('/') && suffix.len() > 1)
+    let p = parent.as_bytes();
+    let c = child.as_bytes();
+    c.len() > p.len() + 1 && c[p.len()] == b'/' && &c[..p.len()] == p
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -567,8 +587,10 @@ pub fn compile_landlock_plan(rules: &[(String, FsAccess)]) -> Result<LandlockPla
             access: *access,
         });
     }
-    // ABI 5 is required for REFER, TRUNCATE, IOCTL_DEV and the earlier TCP controls.
-    let handled_fs = FsAccess::READ_WRITE.0 | (1 << 6) | (1 << 11) | (1 << 15);
+    // ABI 5 covers all 16 filesystem access bits (0..=15), including EXECUTE
+    // (bit 0), REFER, TRUNCATE and IOCTL_DEV, plus TCP connect/bind controls.
+    let handled_fs =
+        FsAccess::READ_ONLY.0 | FsAccess::READ_WRITE.0 | (1 << 6) | (1 << 11) | (1 << 15);
     let handled_net = (1 << 0) | (1 << 1);
     Ok(LandlockPlan {
         minimum_abi: 5,
@@ -603,6 +625,9 @@ impl CgroupProfile {
     }
     pub fn cpu_period_us(&self) -> u64 {
         self.cpu_period_us
+    }
+    pub fn io_weight(&self) -> u32 {
+        self.io_weight
     }
 }
 
@@ -832,6 +857,27 @@ mod tests {
         assert_eq!(p.memory_swap_max, 0);
         assert_eq!(p.cpu_quota_us, 25_000);
         assert_eq!(p.cpu_period_us, 100_000);
+        assert_eq!(p.io_weight(), 100);
+    }
+
+    #[test]
+    fn landlock_plan_handles_all_required_abi5_rights() {
+        let ro_plan =
+            compile_landlock_plan(&[("/var/lib/luna/app1".to_owned(), FsAccess::READ_ONLY)])
+                .unwrap();
+        let rw_plan =
+            compile_landlock_plan(&[("/var/lib/luna/app1".to_owned(), FsAccess::READ_WRITE)])
+                .unwrap();
+        let all_fs_abi5 = (1_u64 << 16) - 1;
+        let all_net_abi5 = (1_u64 << 2) - 1;
+        for plan in [ro_plan, rw_plan] {
+            assert_eq!(plan.minimum_abi(), 5);
+            assert_eq!(plan.handled_fs_access(), all_fs_abi5);
+            assert_eq!(plan.handled_net_access(), all_net_abi5);
+            for rule in plan.rules() {
+                assert_eq!(rule.access().bits() & !plan.handled_fs_access(), 0);
+            }
+        }
     }
 
     #[test]
@@ -858,6 +904,7 @@ mod kani_proofs {
     use super::*;
 
     #[kani::proof]
+    #[kani::unwind(128)]
     fn verify_seccomp_invariants() {
         for arch in [Arch::X86_64, Arch::Aarch64] {
             let program = compile_seccomp(arch, "strict-desktop-v1").unwrap();
@@ -885,6 +932,7 @@ mod kani_proofs {
     }
 
     #[kani::proof]
+    #[kani::unwind(32)]
     fn verify_landlock_path_confinement() {
         let choice: u8 = kani::any();
         let path = match choice % 4 {

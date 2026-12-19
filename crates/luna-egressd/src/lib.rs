@@ -59,17 +59,16 @@ pub fn normalize_host(host: &str) -> Result<String, EgressError> {
     }
     let trimmed = host.strip_suffix('.').unwrap_or(host);
     let lowered = trimmed.to_ascii_lowercase();
-    if lowered.is_empty()
-        || lowered.starts_with('.')
-        || lowered.ends_with('.')
-        || lowered.contains("..")
-    {
+    let lb = lowered.as_bytes();
+    let has_double_dot = lb.windows(2).any(|w| w == b"..");
+    if lb.is_empty() || lb[0] == b'.' || lb[lb.len() - 1] == b'.' || has_double_dot {
         return Err(EgressError::InvalidHost);
     }
     // Ambiguous numeric encodings (octal, hex, shortened and decimal integer IPv4) are rejected.
-    let numeric_like = lowered.bytes().all(|b| b.is_ascii_digit() || b == b'.')
-        || lowered.starts_with("0x")
-        || lowered.contains(".0x");
+    let starts_hex = lb.len() >= 2 && lb[0] == b'0' && lb[1] == b'x';
+    let has_dot_hex = lb.windows(3).any(|w| w == b".0x");
+    let numeric_like =
+        lb.iter().all(|b| b.is_ascii_digit() || *b == b'.') || starts_hex || has_dot_hex;
     if numeric_like && lowered.parse::<IpAddr>().is_err() {
         return Err(EgressError::InvalidHost);
     }
@@ -316,6 +315,7 @@ mod kani_proofs {
     use super::*;
 
     #[kani::proof]
+    #[kani::unwind(32)]
     fn verify_egress_ssrf_and_allowlist() {
         let a: u8 = kani::any();
         let b: u8 = kani::any();
@@ -360,7 +360,18 @@ mod kani_proofs {
         }];
         let public_address = ["93.184.216.34".parse().unwrap()];
         let requested_port: u16 = kani::any();
-        if requested_port != 443 {
+        if requested_port == 0 {
+            assert_eq!(
+                validate_destination(
+                    "allowed.example",
+                    Protocol::Tcp,
+                    requested_port,
+                    &public_address,
+                    &allowed_rule,
+                ),
+                Err(EgressError::InvalidPort)
+            );
+        } else if requested_port != 443 {
             assert_eq!(
                 validate_destination(
                     "allowed.example",
