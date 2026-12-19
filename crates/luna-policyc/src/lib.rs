@@ -585,6 +585,7 @@ pub struct CgroupProfile {
     memory_swap_max: u64,
     cpu_quota_us: u64,
     cpu_period_us: u64,
+    io_weight: u32,
 }
 
 impl CgroupProfile {
@@ -599,10 +600,12 @@ pub fn compile_cgroup_profile(
     pids_max: u32,
     memory_max: u64,
     cpu_percent: u32,
+    io_weight: u32,
 ) -> Result<CgroupProfile, PolicyError> {
     if !(2..=65_536).contains(&pids_max)
         || memory_max < 16 * 1024 * 1024
         || !(1..=1000).contains(&cpu_percent)
+        || !(1..=10_000).contains(&io_weight)
     {
         return Err(PolicyError::InvalidResourceLimits);
     }
@@ -617,6 +620,7 @@ pub fn compile_cgroup_profile(
         memory_swap_max: 0,
         cpu_quota_us: quota,
         cpu_period_us: period,
+        io_weight,
     })
 }
 
