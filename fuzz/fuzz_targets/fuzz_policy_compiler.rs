@@ -80,7 +80,7 @@ fuzz_target!(|data: &[u8]| {
             input.path.clone(),
             FsAccess::READ_ONLY,
         )]) {
-            assert_eq!(plan.minimum_abi, 5);
+            assert_eq!(plan.minimum_abi(), 5);
         }
 
         if let Ok(cgroup) = compile_cgroup_profile(
@@ -88,9 +88,9 @@ fuzz_target!(|data: &[u8]| {
             input.memory_max,
             input.cpu_percent,
         ) {
-            assert_eq!(cgroup.memory_swap_max, 0);
-            assert!(cgroup.pids_max >= 2);
-            assert!(cgroup.cpu_quota_us <= cgroup.cpu_period_us * 10);
+            assert_eq!(cgroup.memory_swap_max(), 0);
+            assert!(cgroup.pids_max() >= 2);
+            assert!(cgroup.cpu_quota_us() <= cgroup.cpu_period_us() * 10);
         }
     }
 });
