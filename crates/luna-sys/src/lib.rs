@@ -405,7 +405,7 @@ pub fn open_file_readonly_beneath(path: &Path) -> io::Result<File> {
         return Err(last_errno());
     }
     let how = OpenHow {
-        flags: (libc::O_RDONLY | libc::O_CLOEXEC) as u64,
+        flags: (libc::O_RDONLY | libc::O_CLOEXEC | libc::O_NONBLOCK | libc::O_NOCTTY) as u64,
         mode: 0,
         resolve: RESOLVE_BENEATH | RESOLVE_NO_MAGICLINKS | RESOLVE_NO_SYMLINKS,
     };
@@ -900,6 +900,29 @@ pub fn path_exists_regular(path: &Path) -> io::Result<bool> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn openat2_file_verification_allows_regular_file_and_rejects_symlinks() {
+        use std::os::unix::fs::symlink;
+
+        let dir = std::env::temp_dir().join(format!("luna-openat2-{}", std::process::id()));
+        let outside = std::env::temp_dir().join(format!("luna-openat2-outside-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let _ = fs::remove_file(&outside);
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(&outside, b"outside").unwrap();
+        let regular = dir.join("regular");
+        fs::write(&regular, b"inside").unwrap();
+        let link = dir.join("escape");
+        symlink(&outside, &link).unwrap();
+
+        let opened = open_file_readonly_beneath(&regular).unwrap();
+        assert_eq!(fs::read(opened).unwrap(), b"inside");
+        assert!(open_file_readonly_beneath(&link).is_err());
+
+        let _ = fs::remove_dir_all(&dir);
+        let _ = fs::remove_file(&outside);
+    }
 
     #[test]
     fn clone3_probe_never_creates_a_child() {
