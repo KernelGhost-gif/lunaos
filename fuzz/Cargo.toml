@@ -9,6 +9,7 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
+arbitrary = { version = "1.4", features = ["derive"] }
 sha2 = "0.10"
 luna-policyc = { path = "../crates/luna-policyc" }
 luna-portald = { path = "../crates/luna-portald" }
