@@ -74,6 +74,9 @@ fn run() -> io::Result<i32> {
         "fd-close" => {
             let file = File::open("/dev/null")?;
             let fd = file.as_raw_fd();
+            // The probe intentionally closes this descriptor in close_range;
+            // forget the Rust owner so Drop does not double-close it.
+            std::mem::forget(file);
             luna_sys::close_range_except(&[])?;
             if luna_sys::descriptor_is_open(fd)? {
                 Ok(22)
