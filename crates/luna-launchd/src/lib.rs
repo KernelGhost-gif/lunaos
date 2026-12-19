@@ -22,6 +22,7 @@ use std::path::{Path, PathBuf};
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum VerifyError {
     InvalidSignature,
+    PublisherKeyIdMismatch,
     InvalidPublicKey,
     InvalidPayload,
     ExpiredMetadata,
@@ -329,6 +330,7 @@ pub fn verify_signed_metadata(
     raw_payload: &[u8],
     signature_bytes: &[u8],
     trusted_public_key: &[u8; 32],
+    expected_key_id: &str,
     package_bytes: &[u8],
     last_verified_version: u64,
     now_unix_seconds: u64,
@@ -349,6 +351,9 @@ pub fn verify_signed_metadata(
     // The exact signed bytes above are passed to the parser without reserialization.
     let payload: SignedMetadataPayload =
         serde_json::from_slice(raw_payload).map_err(|_| VerifyError::InvalidPayload)?;
+    if payload.manifest.publisher.key_id != expected_key_id {
+        return Err(VerifyError::PublisherKeyIdMismatch);
+    }
     metadata_gate(
         payload.metadata_version,
         last_verified_version,
@@ -598,6 +603,7 @@ impl RollbackLedger {
         raw_payload: &[u8],
         signature: &[u8],
         trusted_key: &[u8; 32],
+        expected_key_id: &str,
         package: &[u8],
         installed_package_path: &Path,
         now: u64,
@@ -616,7 +622,15 @@ impl RollbackLedger {
                 .map_err(|e| VerifyError::RollbackStore(e.kind()))?
                 .unwrap_or(0);
             let verified =
-                verify_signed_metadata(raw_payload, signature, trusted_key, package, last, now)?;
+                verify_signed_metadata(
+                    raw_payload,
+                    signature,
+                    trusted_key,
+                    expected_key_id,
+                    package,
+                    last,
+                    now,
+                )?;
             let integrity_verified = verified.verify_installed_file(installed_package_path)?;
             luna_sys::atomic_write_version(&self.path, integrity_verified.metadata_version())
                 .map_err(|e| VerifyError::RollbackStore(e.kind()))?;
