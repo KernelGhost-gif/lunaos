@@ -371,11 +371,11 @@ pub struct LaunchPlan {
 }
 
 pub fn compile_launch_plan(
-    verified: &VerifiedManifest,
+    verified: &IntegrityVerifiedManifest,
     arch: Arch,
     mcs_categories: (u16, u16),
 ) -> Result<LaunchPlan, VerifyError> {
-    let manifest = &verified.manifest;
+    let manifest = &verified.verified.manifest;
     validate_manifest(manifest)?;
     let seccomp = compile_seccomp(arch, &manifest.sandbox.profile).map_err(VerifyError::Policy)?;
     let mut path_rules = vec![
@@ -570,8 +570,9 @@ impl RollbackLedger {
         signature: &[u8],
         trusted_key: &[u8; 32],
         package: &[u8],
+        installed_package_path: &Path,
         now: u64,
-    ) -> Result<VerifiedManifest, VerifyError> {
+    ) -> Result<IntegrityVerifiedManifest, VerifyError> {
         let lock = OpenOptions::new()
             .read(true)
             .write(true)
