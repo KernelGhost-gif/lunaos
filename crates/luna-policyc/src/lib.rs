@@ -158,12 +158,12 @@ impl SeccompProgram {
 pub fn hard_banned_syscalls(arch: Arch) -> &'static [u32] {
     match arch {
         Arch::X86_64 => &[
-            101, 165, 246, 248, 249, 250, 272, 298, 303, 304, 308, 310, 311,
-            320, 321, 323, 425, 426, 427, 428, 429, 430, 431, 432, 435, 437, 438, 440,
+            16, 101, 134, 135, 165, 166, 175, 176, 246, 248, 249, 250, 272, 298, 303, 304, 308, 310, 311,
+            320, 321, 323, 425, 426, 427, 428, 429, 430, 431, 432, 433, 435, 436, 437, 438, 440, 442,
         ],
         Arch::Aarch64 => &[
-            40, 92, 97, 104, 117, 217, 218, 219, 241, 264, 265, 268, 270,
-            271, 280, 282, 294, 425, 426, 427, 428, 429, 430, 431, 432, 435, 437, 438, 440,
+            29, 39, 40, 92, 97, 104, 105, 106, 117, 217, 218, 219, 241, 264, 265, 268, 270,
+            271, 273, 280, 282, 294, 425, 426, 427, 428, 429, 430, 431, 432, 433, 435, 436, 437, 438, 440, 442,
         ],
     }
 }
@@ -420,7 +420,15 @@ fn cil_identifier(app_id: &str) -> Result<String, PolicyError> {
         !app_id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'.' || b == b'-') {
         return Err(PolicyError::InvalidAppId);
     }
-    Ok(app_id.chars().map(|c| if c == '.' || c == '-' { '_' } else { c }).collect())
+    // Hex-encode every byte, including punctuation and underscores, so distinct
+    // package IDs cannot collide after mapping into the SELinux identifier alphabet.
+    let mut encoded = String::with_capacity(1 + app_id.len() * 2);
+    encoded.push('a');
+    for byte in app_id.bytes() {
+        use std::fmt::Write as _;
+        let _ = write!(encoded, "{byte:02x}");
+    }
+    Ok(encoded)
 }
 
 pub fn generate_selinux_cil(app_id: &str, category_a: u16, category_b: u16) -> Result<CilPolicy, PolicyError> {
