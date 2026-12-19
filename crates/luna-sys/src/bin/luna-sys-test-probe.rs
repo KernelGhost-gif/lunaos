@@ -7,6 +7,8 @@ use std::fs::{self, File};
 use std::io;
 use std::net::UdpSocket;
 use std::os::fd::AsRawFd;
+use std::os::unix::process::CommandExt;
+use std::process::Command;
 use std::path::PathBuf;
 
 fn current_arch() -> Arch {
@@ -78,6 +80,28 @@ fn run() -> io::Result<i32> {
             } else {
                 Ok(0)
             }
+        }
+        "exec-contained" => {
+            let allowed_dir = PathBuf::from(args.next().ok_or_else(|| {
+                io::Error::new(io::ErrorKind::InvalidInput, "missing allowed directory")
+            })?);
+            let executable = PathBuf::from(args.next().ok_or_else(|| {
+                io::Error::new(io::ErrorKind::InvalidInput, "missing executable")
+            })?);
+            let command_args = args.collect::<Vec<_>>();
+            let landlock = compile_landlock_plan(&[(
+                allowed_dir.to_string_lossy().into_owned(),
+                FsAccess::READ_ONLY,
+            )])
+            .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error))?;
+            let seccomp = compile_seccomp(current_arch(), "strict-desktop-v1")
+                .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error))?;
+            luna_sys::set_no_new_privs()?;
+            luna_sys::set_dumpable(false)?;
+            luna_sys::apply_landlock_plan(&landlock)?;
+            luna_sys::close_range_except(&[])?;
+            luna_sys::install_seccomp(&seccomp)?;
+            Err(Command::new(executable).args(command_args).env_clear().exec())
         }
         _ => Err(io::Error::new(
             io::ErrorKind::InvalidInput,
