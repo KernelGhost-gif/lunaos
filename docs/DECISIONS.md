@@ -63,3 +63,19 @@ This log records decisions that affect security boundaries. A decision is not ev
 **Rationale:** This is the only honest way to combine FD passing with revocation semantics on Linux.
 
 **Trade-off:** The broker is a trusted component and requires backpressure, request limits and crash recovery tests.
+
+## ADR-009: Pin package identity during fs-verity measurement
+
+**Decision:** Open installed package paths from the filesystem root with openat2 and `RESOLVE_BENEATH | RESOLVE_NO_MAGICLINKS | RESOLVE_NO_SYMLINKS`; verify that the pinned descriptor is a regular file; measure fs-verity on that same descriptor; and require the SHA-256 algorithm identifier as well as the digest length.
+
+**Rationale:** A path-based `O_NOFOLLOW` only protects the final component and permits intermediate symlink traversal. Verifying a digest after re-resolving a pathname introduces a TOCTOU window.
+
+**Trade-off:** Kernels without openat2 or the required resolution flags cannot use the strict installer path. Non-UTF-8 package paths are rejected by this initial API.
+
+## ADR-010: Bind signer identity and peer process identity
+
+**Decision:** Signed metadata verification receives both a trusted Ed25519 public key and the expected publisher key ID, and rejects a mismatch. Unix portal clients must be authenticated with both SO_PEERCRED and SO_PEERPIDFD. No PID-only fallback is accepted.
+
+**Rationale:** A valid signature alone does not prove that the selected key is authorized for the publisher identity the package claims. SO_PEERPIDFD pins the actual connected process and avoids PID-reuse ambiguity.
+
+**Trade-off:** SO_PEERPIDFD requires Linux 6.5 or later and the strict portal authentication path fails closed when unsupported. Trust-root metadata must still map a key ID to the correct public key; full TUF root delegation and threshold key rotation remain separate work.
