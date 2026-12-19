@@ -22,7 +22,8 @@
     },
     "app_id": {
       "type": "string",
-      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{2,127}$"
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{2,127}$",
+      "maxLength": 96
     },
     "version": {
       "type": "string",
