@@ -628,7 +628,8 @@ pub fn peer_process(socket_fd: RawFd) -> io::Result<PeerProcess> {
     }
     if flags & libc::FD_CLOEXEC == 0 {
         // SAFETY: F_SETFD writes only the close-on-exec descriptor flag.
-        let changed = unsafe { libc::fcntl(pidfd.as_raw_fd(), libc::F_SETFD, flags | libc::FD_CLOEXEC) };
+        let changed =
+            unsafe { libc::fcntl(pidfd.as_raw_fd(), libc::F_SETFD, flags | libc::FD_CLOEXEC) };
         if changed == -1 {
             return Err(last_errno());
         }
