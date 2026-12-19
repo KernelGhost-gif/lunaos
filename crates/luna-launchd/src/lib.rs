@@ -183,7 +183,33 @@ impl VerifiedManifest {
     pub fn raw_payload_sha256(&self) -> &[u8; 32] {
         &self.raw_payload_sha256
     }
+
+    /// Consume the signed candidate and require a matching kernel fs-verity
+    /// measurement before it can be compiled into a launch plan.
+    pub fn verify_installed_file(self, path: &Path) -> Result<IntegrityVerifiedManifest, VerifyError> {
+        verify_fsverity_measurement(path, &self.fsverity_digest)?;
+        Ok(IntegrityVerifiedManifest { verified: self })
+    }
 }
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct IntegrityVerifiedManifest {
+    verified: VerifiedManifest,
+}
+
+impl IntegrityVerifiedManifest {
+    pub fn manifest(&self) -> &Manifest {
+        &self.verified.manifest
+    }
+    pub fn metadata_version(&self) -> u64 {
+        self.verified.metadata_version
+    }
+    pub fn raw_payload_sha256(&self) -> &[u8; 32] {
+        &self.verified.raw_payload_sha256
+    }
+}
+
+const MAX_SIGNED_METADATA_BYTES: usize = 1024 * 1024;
 
 fn decode_hex_32(text: &str) -> Result<[u8; 32], VerifyError> {
     if text.len() != 64 {
@@ -304,6 +330,9 @@ pub fn verify_signed_metadata(
     last_verified_version: u64,
     now_unix_seconds: u64,
 ) -> Result<VerifiedManifest, VerifyError> {
+    if raw_payload.len() > MAX_SIGNED_METADATA_BYTES {
+        return Err(VerifyError::InvalidPayload);
+    }
     if signature_bytes.len() != 64 {
         return Err(VerifyError::InvalidSignature);
     }
@@ -588,9 +617,10 @@ impl RollbackLedger {
                 .unwrap_or(0);
             let verified =
                 verify_signed_metadata(raw_payload, signature, trusted_key, package, last, now)?;
-            luna_sys::atomic_write_version(&self.path, verified.metadata_version)
+            let integrity_verified = verified.verify_installed_file(installed_package_path)?;
+            luna_sys::atomic_write_version(&self.path, integrity_verified.metadata_version())
                 .map_err(|e| VerifyError::RollbackStore(e.kind()))?;
-            Ok(verified)
+            Ok(integrity_verified)
         })();
         if let Err(error) = luna_sys::unlock(&lock) {
             return Err(VerifyError::RollbackStore(error.kind()));
