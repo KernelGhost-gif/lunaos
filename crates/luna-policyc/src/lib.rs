@@ -799,7 +799,11 @@ mod kani_proofs {
             let args: [u64; 6] = kani::any();
             let action = evaluate_seccomp(
                 &program,
-                SeccompData { arch: runtime_arch, nr, args },
+                SeccompData {
+                    arch: runtime_arch,
+                    nr,
+                    args,
+                },
             );
             if runtime_arch != arch.audit_arch() || is_hard_banned_syscall(arch, nr) {
                 assert_eq!(action, SECCOMP_RET_KILL_PROCESS);
@@ -824,7 +828,10 @@ mod kani_proofs {
         };
         if choice % 4 == 0 {
             let normalized = normalize_absolute_path(path).unwrap();
-            assert!(path_is_strictly_beneath("/var/lib/luna/app1", normalized.as_str()));
+            assert!(path_is_strictly_beneath(
+                "/var/lib/luna/app1",
+                normalized.as_str()
+            ));
         } else {
             assert!(normalize_absolute_path(path).is_err());
         }

@@ -336,7 +336,12 @@ mod kani_proofs {
         }
 
         let mapped = Ipv6Addr::new(
-            0, 0, 0, 0, 0, 0xffff,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0xffff,
             u16::from_be_bytes([a, b]),
             u16::from_be_bytes([c, d]),
         );
@@ -354,16 +359,22 @@ mod kani_proofs {
         if requested_port != 443 {
             assert_eq!(
                 validate_destination(
-                    "allowed.example", Protocol::Tcp, requested_port,
-                    &public_address, &allowed_rule,
+                    "allowed.example",
+                    Protocol::Tcp,
+                    requested_port,
+                    &public_address,
+                    &allowed_rule,
                 ),
                 Err(EgressError::NotAllowlisted)
             );
         }
         assert_eq!(
             validate_destination(
-                "unlisted.example", Protocol::Tcp, 443,
-                &public_address, &allowed_rule,
+                "unlisted.example",
+                Protocol::Tcp,
+                443,
+                &public_address,
+                &allowed_rule,
             ),
             Err(EgressError::NotAllowlisted)
         );

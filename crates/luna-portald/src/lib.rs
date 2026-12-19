@@ -341,13 +341,16 @@ mod kani_proofs {
         };
         let token = [7; 32];
 
-        let mut session = CapabilityGrant::issue(
-            token, &peer, "resource-x", GrantScope::ThisSession, 1, 100,
-        ).unwrap();
+        let mut session =
+            CapabilityGrant::issue(token, &peer, "resource-x", GrantScope::ThisSession, 1, 100)
+                .unwrap();
         assert_eq!(
             session.authorize(
                 &token,
-                &PeerIdentity { app_id: "app-b".into(), ..peer.clone() },
+                &PeerIdentity {
+                    app_id: "app-b".into(),
+                    ..peer.clone()
+                },
                 "resource-x",
                 2,
             ),
@@ -365,9 +368,8 @@ mod kani_proofs {
         );
         assert_eq!(session.state(), GrantState::Revoked);
 
-        let mut once = CapabilityGrant::issue(
-            token, &peer, "resource-x", GrantScope::Once, 1, 100,
-        ).unwrap();
+        let mut once =
+            CapabilityGrant::issue(token, &peer, "resource-x", GrantScope::Once, 1, 100).unwrap();
         assert_eq!(once.authorize(&token, &peer, "resource-x", 2), Ok(()));
         assert_eq!(once.state(), GrantState::Consumed);
         assert_eq!(
@@ -375,9 +377,9 @@ mod kani_proofs {
             Err(PortalError::Consumed)
         );
 
-        let mut expired = CapabilityGrant::issue(
-            token, &peer, "resource-x", GrantScope::ThisSession, 1, 2,
-        ).unwrap();
+        let mut expired =
+            CapabilityGrant::issue(token, &peer, "resource-x", GrantScope::ThisSession, 1, 2)
+                .unwrap();
         assert_eq!(
             expired.authorize(&token, &peer, "resource-x", 2),
             Err(PortalError::Expired)
