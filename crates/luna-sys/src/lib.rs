@@ -868,7 +868,7 @@ mod tests {
         let second = File::open("/dev/null").unwrap();
         let before = fs::read_dir("/proc/self/fd").unwrap().count();
 
-        let mut payload = [b'x'];
+        let mut payload = *b"x";
         let mut iov = libc::iovec {
             iov_base: payload.as_mut_ptr() as *mut libc::c_void,
             iov_len: payload.len(),
