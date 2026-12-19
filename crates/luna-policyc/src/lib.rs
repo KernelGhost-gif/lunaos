@@ -477,8 +477,14 @@ pub fn normalize_absolute_path(path: &str) -> Result<NormalizedPath, PolicyError
 }
 
 pub fn path_is_strictly_beneath(parent: &str, child: &str) -> bool {
+    // Do not rely on callers to have normalized either operand. In particular,
+    // a raw child containing ".." must never be reported as inside a jail.
+    let parent_valid = parent == "/" || normalize_absolute_path(parent).is_ok();
+    if !parent_valid || normalize_absolute_path(child).is_err() {
+        return false;
+    }
     if parent == "/" {
-        return child.starts_with('/') && child.len() > 1;
+        return child.len() > 1;
     }
     child
         .strip_prefix(parent)
@@ -750,6 +756,14 @@ mod tests {
         assert!(!path_is_strictly_beneath(
             "/var/lib/luna/app1",
             "/var/lib/luna/app1_evil"
+        ));
+        assert!(!path_is_strictly_beneath(
+            "/var/lib/luna/app1",
+            "/var/lib/luna/app1/../app2"
+        ));
+        assert!(!path_is_strictly_beneath(
+            "/var/lib/luna/app1",
+            "/var/lib/luna/app1/./data"
         ));
         assert!(normalize_absolute_path("/var/lib/luna/app1/../app2").is_err());
         assert!(normalize_absolute_path("relative/path").is_err());
