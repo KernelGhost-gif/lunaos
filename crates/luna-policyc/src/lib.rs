@@ -22,9 +22,16 @@ const MAX_BPF_INSNS: usize = 4096;
 const PROT_WRITE_EXEC: u32 = 0x6;
 
 // Namespace, ptrace and process-control flags forbidden in clone().
-const CLONE_FORBIDDEN_FLAGS: u32 =
-    0x0000_0080 | 0x0000_2000 | 0x0002_0000 | 0x0080_0000 | 0x0200_0000 |
-    0x0400_0000 | 0x0800_0000 | 0x1000_0000 | 0x2000_0000 | 0x4000_0000;
+const CLONE_FORBIDDEN_FLAGS: u32 = 0x0000_0080
+    | 0x0000_2000
+    | 0x0002_0000
+    | 0x0080_0000
+    | 0x0200_0000
+    | 0x0400_0000
+    | 0x0800_0000
+    | 0x1000_0000
+    | 0x2000_0000
+    | 0x4000_0000;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Arch {
@@ -43,28 +50,82 @@ impl Arch {
     const fn syscall_numbers(self) -> Syscalls {
         match self {
             Self::X86_64 => Syscalls {
-                read: 0, write: 1, close: 3, fstat: 5, mmap: 9, mprotect: 10,
-                munmap: 11, brk: 12, rt_sigaction: 13, rt_sigprocmask: 14,
-                rt_sigreturn: 15, pread64: 17, pwrite64: 18, readv: 19,
-                writev: 20, nanosleep: 35, getpid: 39, execve: 59, exit: 60,
-                getuid: 102, getgid: 104, geteuid: 107, getegid: 108,
-                getppid: 110, sigaltstack: 131, clock_gettime: 228,
-                futex: 202, set_tid_address: 218, exit_group: 231,
-                openat: 257, newfstatat: 262, readlinkat: 267,
-                set_robust_list: 273, getrandom: 318, rseq: 334,
-                clone: 56, restart_syscall: 219,
+                read: 0,
+                write: 1,
+                close: 3,
+                fstat: 5,
+                mmap: 9,
+                mprotect: 10,
+                munmap: 11,
+                brk: 12,
+                rt_sigaction: 13,
+                rt_sigprocmask: 14,
+                rt_sigreturn: 15,
+                pread64: 17,
+                pwrite64: 18,
+                readv: 19,
+                writev: 20,
+                nanosleep: 35,
+                getpid: 39,
+                execve: 59,
+                exit: 60,
+                getuid: 102,
+                getgid: 104,
+                geteuid: 107,
+                getegid: 108,
+                getppid: 110,
+                sigaltstack: 131,
+                clock_gettime: 228,
+                futex: 202,
+                set_tid_address: 218,
+                exit_group: 231,
+                openat: 257,
+                newfstatat: 262,
+                readlinkat: 267,
+                set_robust_list: 273,
+                getrandom: 318,
+                rseq: 334,
+                clone: 56,
+                restart_syscall: 219,
             },
             Self::Aarch64 => Syscalls {
-                read: 63, write: 64, close: 57, fstat: 80, mmap: 222,
-                mprotect: 226, munmap: 215, brk: 214, rt_sigaction: 134,
-                rt_sigprocmask: 135, rt_sigreturn: 139, pread64: 67,
-                pwrite64: 68, readv: 65, writev: 66, nanosleep: 101,
-                getpid: 172, execve: 221, exit: 93, getuid: 174,
-                getgid: 176, geteuid: 175, getegid: 177, getppid: 173,
-                sigaltstack: 132, clock_gettime: 113, futex: 98,
-                set_tid_address: 96, exit_group: 94, openat: 56,
-                newfstatat: 79, readlinkat: 78, set_robust_list: 99,
-                getrandom: 278, rseq: 293, clone: 220, restart_syscall: 128,
+                read: 63,
+                write: 64,
+                close: 57,
+                fstat: 80,
+                mmap: 222,
+                mprotect: 226,
+                munmap: 215,
+                brk: 214,
+                rt_sigaction: 134,
+                rt_sigprocmask: 135,
+                rt_sigreturn: 139,
+                pread64: 67,
+                pwrite64: 68,
+                readv: 65,
+                writev: 66,
+                nanosleep: 101,
+                getpid: 172,
+                execve: 221,
+                exit: 93,
+                getuid: 174,
+                getgid: 176,
+                geteuid: 175,
+                getegid: 177,
+                getppid: 173,
+                sigaltstack: 132,
+                clock_gettime: 113,
+                futex: 98,
+                set_tid_address: 96,
+                exit_group: 94,
+                openat: 56,
+                newfstatat: 79,
+                readlinkat: 78,
+                set_robust_list: 99,
+                getrandom: 278,
+                rseq: 293,
+                clone: 220,
+                restart_syscall: 128,
             },
         }
     }
@@ -72,28 +133,85 @@ impl Arch {
 
 #[derive(Clone, Copy)]
 struct Syscalls {
-    read: u32, write: u32, close: u32, fstat: u32, mmap: u32,
-    mprotect: u32, munmap: u32, brk: u32, rt_sigaction: u32,
-    rt_sigprocmask: u32, rt_sigreturn: u32, pread64: u32, pwrite64: u32,
-    readv: u32, writev: u32, nanosleep: u32, getpid: u32, execve: u32,
-    exit: u32, getuid: u32, getgid: u32, geteuid: u32, getegid: u32,
-    getppid: u32, sigaltstack: u32, clock_gettime: u32, futex: u32,
-    set_tid_address: u32, exit_group: u32, openat: u32, newfstatat: u32,
-    readlinkat: u32, set_robust_list: u32, getrandom: u32, rseq: u32,
-    clone: u32, restart_syscall: u32,
+    read: u32,
+    write: u32,
+    close: u32,
+    fstat: u32,
+    mmap: u32,
+    mprotect: u32,
+    munmap: u32,
+    brk: u32,
+    rt_sigaction: u32,
+    rt_sigprocmask: u32,
+    rt_sigreturn: u32,
+    pread64: u32,
+    pwrite64: u32,
+    readv: u32,
+    writev: u32,
+    nanosleep: u32,
+    getpid: u32,
+    execve: u32,
+    exit: u32,
+    getuid: u32,
+    getgid: u32,
+    geteuid: u32,
+    getegid: u32,
+    getppid: u32,
+    sigaltstack: u32,
+    clock_gettime: u32,
+    futex: u32,
+    set_tid_address: u32,
+    exit_group: u32,
+    openat: u32,
+    newfstatat: u32,
+    readlinkat: u32,
+    set_robust_list: u32,
+    getrandom: u32,
+    rseq: u32,
+    clone: u32,
+    restart_syscall: u32,
 }
 
 impl Syscalls {
     fn allowlist(self) -> Vec<u32> {
         vec![
-            self.read, self.write, self.close, self.fstat, self.mmap, self.mprotect,
-            self.munmap, self.brk, self.rt_sigaction, self.rt_sigprocmask,
-            self.rt_sigreturn, self.pread64, self.pwrite64, self.readv, self.writev,
-            self.nanosleep, self.getpid, self.execve, self.exit, self.getuid,
-            self.getgid, self.geteuid, self.getegid, self.getppid, self.sigaltstack,
-            self.clock_gettime, self.futex, self.set_tid_address, self.exit_group,
-            self.openat, self.newfstatat, self.readlinkat, self.set_robust_list,
-            self.getrandom, self.rseq, self.clone, self.restart_syscall,
+            self.read,
+            self.write,
+            self.close,
+            self.fstat,
+            self.mmap,
+            self.mprotect,
+            self.munmap,
+            self.brk,
+            self.rt_sigaction,
+            self.rt_sigprocmask,
+            self.rt_sigreturn,
+            self.pread64,
+            self.pwrite64,
+            self.readv,
+            self.writev,
+            self.nanosleep,
+            self.getpid,
+            self.execve,
+            self.exit,
+            self.getuid,
+            self.getgid,
+            self.geteuid,
+            self.getegid,
+            self.getppid,
+            self.sigaltstack,
+            self.clock_gettime,
+            self.futex,
+            self.set_tid_address,
+            self.exit_group,
+            self.openat,
+            self.newfstatat,
+            self.readlinkat,
+            self.set_robust_list,
+            self.getrandom,
+            self.rseq,
+            self.clone,
+            self.restart_syscall,
         ]
     }
 }
@@ -150,20 +268,28 @@ pub struct SeccompProgram {
 }
 
 impl SeccompProgram {
-    pub fn arch(&self) -> Arch { self.arch }
-    pub fn instructions(&self) -> &[BpfInsn] { &self.instructions }
-    pub fn allowed_syscalls(&self) -> &[u32] { &self.allowed_syscalls }
+    pub fn arch(&self) -> Arch {
+        self.arch
+    }
+    pub fn instructions(&self) -> &[BpfInsn] {
+        &self.instructions
+    }
+    pub fn allowed_syscalls(&self) -> &[u32] {
+        &self.allowed_syscalls
+    }
 }
 
 pub fn hard_banned_syscalls(arch: Arch) -> &'static [u32] {
     match arch {
         Arch::X86_64 => &[
-            16, 101, 134, 135, 165, 166, 175, 176, 246, 248, 249, 250, 272, 298, 303, 304, 308, 310, 311,
-            320, 321, 323, 425, 426, 427, 428, 429, 430, 431, 432, 433, 435, 436, 437, 438, 440, 442,
+            16, 101, 134, 135, 165, 166, 175, 176, 246, 248, 249, 250, 272, 298, 303, 304, 308,
+            310, 311, 320, 321, 323, 425, 426, 427, 428, 429, 430, 431, 432, 433, 435, 436, 437,
+            438, 440, 442,
         ],
         Arch::Aarch64 => &[
-            29, 39, 40, 92, 97, 104, 105, 106, 117, 217, 218, 219, 241, 264, 265, 268, 270,
-            271, 273, 280, 282, 294, 425, 426, 427, 428, 429, 430, 431, 432, 433, 435, 436, 437, 438, 440, 442,
+            29, 39, 40, 92, 97, 104, 105, 106, 117, 217, 218, 219, 241, 264, 265, 268, 270, 271,
+            273, 280, 282, 294, 425, 426, 427, 428, 429, 430, 431, 432, 433, 435, 436, 437, 438,
+            440, 442,
         ],
     }
 }
@@ -236,7 +362,11 @@ pub fn compile_seccomp(arch: Arch, profile: &str) -> Result<SeccompProgram, Poli
     if instructions.len() > MAX_BPF_INSNS || instructions.len() > u16::MAX as usize {
         return Err(PolicyError::ProgramTooLarge);
     }
-    let result = SeccompProgram { arch, instructions, allowed_syscalls: allowlist };
+    let result = SeccompProgram {
+        arch,
+        instructions,
+        allowed_syscalls: allowlist,
+    };
     verify_seccomp_program(&result)?;
     Ok(result)
 }
@@ -248,16 +378,23 @@ pub fn verify_seccomp_program(program: &SeccompProgram) -> Result<(), PolicyErro
         || ins[1] != BpfInsn::new(BPF_JMP_JEQ_K, 1, 0, program.arch.audit_arch())
         || ins[2] != BpfInsn::ret(SECCOMP_RET_KILL_PROCESS)
         || ins.last() != Some(&BpfInsn::ret(SECCOMP_RET_KILL_PROCESS))
-        || program.allowed_syscalls.iter().any(|n| is_hard_banned_syscall(program.arch, *n))
+        || program
+            .allowed_syscalls
+            .iter()
+            .any(|n| is_hard_banned_syscall(program.arch, *n))
     {
         return Err(PolicyError::UnsupportedArchitecture);
     }
     for nr in hard_banned_syscalls(program.arch) {
-        if evaluate_seccomp(program, SeccompData {
-            arch: program.arch.audit_arch(),
-            nr: *nr,
-            args: [0; 6],
-        }) != SECCOMP_RET_KILL_PROCESS {
+        if evaluate_seccomp(
+            program,
+            SeccompData {
+                arch: program.arch.audit_arch(),
+                nr: *nr,
+                args: [0; 6],
+            },
+        ) != SECCOMP_RET_KILL_PROCESS
+        {
             return Err(PolicyError::UnsupportedArchitecture);
         }
     }
@@ -291,10 +428,18 @@ pub fn evaluate_seccomp(program: &SeccompProgram, data: SeccompData) -> u32 {
                 pc += 1;
             }
             BPF_JMP_JEQ_K => {
-                pc += 1 + if accumulator == current.k { current.jt as usize } else { current.jf as usize };
+                pc += 1 + if accumulator == current.k {
+                    current.jt as usize
+                } else {
+                    current.jf as usize
+                };
             }
             BPF_JMP_JSET_K => {
-                pc += 1 + if accumulator & current.k != 0 { current.jt as usize } else { current.jf as usize };
+                pc += 1 + if accumulator & current.k != 0 {
+                    current.jt as usize
+                } else {
+                    current.jf as usize
+                };
             }
             BPF_ALU_AND_K => {
                 accumulator &= current.k;
@@ -311,7 +456,9 @@ pub fn evaluate_seccomp(program: &SeccompProgram, data: SeccompData) -> u32 {
 pub struct NormalizedPath(String);
 
 impl NormalizedPath {
-    pub fn as_str(&self) -> &str { &self.0 }
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
 }
 
 pub fn normalize_absolute_path(path: &str) -> Result<NormalizedPath, PolicyError> {
@@ -333,7 +480,9 @@ pub fn path_is_strictly_beneath(parent: &str, child: &str) -> bool {
     if parent == "/" {
         return child.starts_with('/') && child.len() > 1;
     }
-    child.strip_prefix(parent).is_some_and(|suffix| suffix.starts_with('/') && suffix.len() > 1)
+    child
+        .strip_prefix(parent)
+        .is_some_and(|suffix| suffix.starts_with('/') && suffix.len() > 1)
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -341,9 +490,19 @@ pub struct FsAccess(pub u64);
 impl FsAccess {
     pub const READ_ONLY: Self = Self((1 << 0) | (1 << 2) | (1 << 3));
     pub const READ_WRITE: Self = Self(
-        (1 << 0) | (1 << 2) | (1 << 3) | (1 << 1) | (1 << 4) |
-        (1 << 5) | (1 << 7) | (1 << 8) | (1 << 9) | (1 << 10) |
-        (1 << 12) | (1 << 13) | (1 << 14)
+        (1 << 0)
+            | (1 << 2)
+            | (1 << 3)
+            | (1 << 1)
+            | (1 << 4)
+            | (1 << 5)
+            | (1 << 7)
+            | (1 << 8)
+            | (1 << 9)
+            | (1 << 10)
+            | (1 << 12)
+            | (1 << 13)
+            | (1 << 14),
     );
 }
 
@@ -371,7 +530,10 @@ pub fn compile_landlock_plan(rules: &[(String, FsAccess)]) -> Result<LandlockPla
         if !matches!(access.0, x if x == FsAccess::READ_ONLY.0 || x == FsAccess::READ_WRITE.0) {
             return Err(PolicyError::InvalidPath);
         }
-        compiled.push(LandlockPathRule { path: normalized, access: *access });
+        compiled.push(LandlockPathRule {
+            path: normalized,
+            access: *access,
+        });
     }
     // ABI 5 is required for REFER, TRUNCATE, IOCTL_DEV and the earlier TCP controls.
     let handled_fs = FsAccess::READ_WRITE.0 | (1 << 6) | (1 << 11) | (1 << 15);
@@ -393,12 +555,22 @@ pub struct CgroupProfile {
     pub cpu_period_us: u64,
 }
 
-pub fn compile_cgroup_profile(pids_max: u32, memory_max: u64, cpu_percent: u32) -> Result<CgroupProfile, PolicyError> {
-    if !(2..=65_536).contains(&pids_max) || memory_max < 16 * 1024 * 1024 || !(1..=1000).contains(&cpu_percent) {
+pub fn compile_cgroup_profile(
+    pids_max: u32,
+    memory_max: u64,
+    cpu_percent: u32,
+) -> Result<CgroupProfile, PolicyError> {
+    if !(2..=65_536).contains(&pids_max)
+        || memory_max < 16 * 1024 * 1024
+        || !(1..=1000).contains(&cpu_percent)
+    {
         return Err(PolicyError::InvalidResourceLimits);
     }
     let period = 100_000_u64;
-    let quota = period.checked_mul(cpu_percent as u64).ok_or(PolicyError::ArithmeticOverflow)? / 100;
+    let quota = period
+        .checked_mul(cpu_percent as u64)
+        .ok_or(PolicyError::ArithmeticOverflow)?
+        / 100;
     Ok(CgroupProfile {
         pids_max,
         memory_max,
@@ -416,8 +588,12 @@ pub struct CilPolicy {
 }
 
 fn cil_identifier(app_id: &str) -> Result<String, PolicyError> {
-    if app_id.is_empty() || app_id.len() > 96 ||
-        !app_id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'.' || b == b'-') {
+    if app_id.is_empty()
+        || app_id.len() > 96
+        || !app_id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'.' || b == b'-')
+    {
         return Err(PolicyError::InvalidAppId);
     }
     // Hex-encode every byte, including punctuation and underscores, so distinct
@@ -431,7 +607,11 @@ fn cil_identifier(app_id: &str) -> Result<String, PolicyError> {
     Ok(encoded)
 }
 
-pub fn generate_selinux_cil(app_id: &str, category_a: u16, category_b: u16) -> Result<CilPolicy, PolicyError> {
+pub fn generate_selinux_cil(
+    app_id: &str,
+    category_a: u16,
+    category_b: u16,
+) -> Result<CilPolicy, PolicyError> {
     let id = cil_identifier(app_id)?;
     if category_a == category_b || category_a > 1023 || category_b > 1023 {
         return Err(PolicyError::InvalidCategories);
@@ -463,17 +643,50 @@ mod tests {
         for arch in [Arch::X86_64, Arch::Aarch64] {
             let program = compile_seccomp(arch, "strict-desktop-v1").unwrap();
             assert_eq!(program.instructions()[0], BpfInsn::load(ARCH_OFFSET));
-            assert_eq!(*program.instructions().last().unwrap(), BpfInsn::ret(SECCOMP_RET_KILL_PROCESS));
-            assert_eq!(evaluate_seccomp(&program, SeccompData { arch: 0, nr: 0, args: [0; 6] }), SECCOMP_RET_KILL_PROCESS);
+            assert_eq!(
+                *program.instructions().last().unwrap(),
+                BpfInsn::ret(SECCOMP_RET_KILL_PROCESS)
+            );
+            assert_eq!(
+                evaluate_seccomp(
+                    &program,
+                    SeccompData {
+                        arch: 0,
+                        nr: 0,
+                        args: [0; 6]
+                    }
+                ),
+                SECCOMP_RET_KILL_PROCESS
+            );
         }
     }
 
     #[test]
     fn x32_and_dangerous_syscalls_are_killed() {
         let p = compile_seccomp(Arch::X86_64, "strict-desktop-v1").unwrap();
-        assert_eq!(evaluate_seccomp(&p, SeccompData { arch: Arch::X86_64.audit_arch(), nr: X32_SYSCALL_BIT, args: [0; 6] }), SECCOMP_RET_KILL_PROCESS);
+        assert_eq!(
+            evaluate_seccomp(
+                &p,
+                SeccompData {
+                    arch: Arch::X86_64.audit_arch(),
+                    nr: X32_SYSCALL_BIT,
+                    args: [0; 6]
+                }
+            ),
+            SECCOMP_RET_KILL_PROCESS
+        );
         for nr in hard_banned_syscalls(Arch::X86_64) {
-            assert_eq!(evaluate_seccomp(&p, SeccompData { arch: Arch::X86_64.audit_arch(), nr: *nr, args: [0; 6] }), SECCOMP_RET_KILL_PROCESS);
+            assert_eq!(
+                evaluate_seccomp(
+                    &p,
+                    SeccompData {
+                        arch: Arch::X86_64.audit_arch(),
+                        nr: *nr,
+                        args: [0; 6]
+                    }
+                ),
+                SECCOMP_RET_KILL_PROCESS
+            );
         }
     }
 
@@ -481,17 +694,63 @@ mod tests {
     fn wx_mappings_and_namespace_clone_flags_are_killed() {
         let p = compile_seccomp(Arch::X86_64, "strict-desktop-v1").unwrap();
         let mmap = Arch::X86_64.syscall_numbers().mmap;
-        assert_eq!(evaluate_seccomp(&p, SeccompData { arch: Arch::X86_64.audit_arch(), nr: mmap, args: [0,0,6,0,0,0] }), SECCOMP_RET_KILL_PROCESS);
-        assert_eq!(evaluate_seccomp(&p, SeccompData { arch: Arch::X86_64.audit_arch(), nr: mmap, args: [0,0,5,0,0,0] }), SECCOMP_RET_ALLOW);
+        assert_eq!(
+            evaluate_seccomp(
+                &p,
+                SeccompData {
+                    arch: Arch::X86_64.audit_arch(),
+                    nr: mmap,
+                    args: [0, 0, 6, 0, 0, 0]
+                }
+            ),
+            SECCOMP_RET_KILL_PROCESS
+        );
+        assert_eq!(
+            evaluate_seccomp(
+                &p,
+                SeccompData {
+                    arch: Arch::X86_64.audit_arch(),
+                    nr: mmap,
+                    args: [0, 0, 5, 0, 0, 0]
+                }
+            ),
+            SECCOMP_RET_ALLOW
+        );
         let clone = Arch::X86_64.syscall_numbers().clone;
-        assert_eq!(evaluate_seccomp(&p, SeccompData { arch: Arch::X86_64.audit_arch(), nr: clone, args: [0x1000_0000,0,0,0,0,0] }), SECCOMP_RET_KILL_PROCESS);
-        assert_eq!(evaluate_seccomp(&p, SeccompData { arch: Arch::X86_64.audit_arch(), nr: clone, args: [0x0001_0000,0,0,0,0,0] }), SECCOMP_RET_ALLOW);
+        assert_eq!(
+            evaluate_seccomp(
+                &p,
+                SeccompData {
+                    arch: Arch::X86_64.audit_arch(),
+                    nr: clone,
+                    args: [0x1000_0000, 0, 0, 0, 0, 0]
+                }
+            ),
+            SECCOMP_RET_KILL_PROCESS
+        );
+        assert_eq!(
+            evaluate_seccomp(
+                &p,
+                SeccompData {
+                    arch: Arch::X86_64.audit_arch(),
+                    nr: clone,
+                    args: [0x0001_0000, 0, 0, 0, 0, 0]
+                }
+            ),
+            SECCOMP_RET_ALLOW
+        );
     }
 
     #[test]
     fn path_prefix_confusion_is_rejected() {
-        assert!(path_is_strictly_beneath("/var/lib/luna/app1", "/var/lib/luna/app1/data"));
-        assert!(!path_is_strictly_beneath("/var/lib/luna/app1", "/var/lib/luna/app1_evil"));
+        assert!(path_is_strictly_beneath(
+            "/var/lib/luna/app1",
+            "/var/lib/luna/app1/data"
+        ));
+        assert!(!path_is_strictly_beneath(
+            "/var/lib/luna/app1",
+            "/var/lib/luna/app1_evil"
+        ));
         assert!(normalize_absolute_path("/var/lib/luna/app1/../app2").is_err());
         assert!(normalize_absolute_path("relative/path").is_err());
         assert!(normalize_absolute_path("/safe/\0bad").is_err());
@@ -518,7 +777,12 @@ mod tests {
         let p = generate_selinux_cil("org.lunaos.editor", 11, 12).unwrap();
         assert!(p.module.contains("luna_app_org_lunaos_editor_t"));
         assert!(p.process_context.ends_with(":s0:c11,c12"));
-        assert_ne!(p.process_context, generate_selinux_cil("org.lunaos.editor", 13, 14).unwrap().process_context);
+        assert_ne!(
+            p.process_context,
+            generate_selinux_cil("org.lunaos.editor", 13, 14)
+                .unwrap()
+                .process_context
+        );
     }
 }
 

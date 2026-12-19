@@ -24,7 +24,9 @@ pub enum PortalError {
     FrameTooLarge,
 }
 impl fmt::Display for PortalError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result { write!(f, "{self:?}") }
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{self:?}")
+    }
 }
 impl std::error::Error for PortalError {}
 
@@ -75,8 +77,11 @@ impl CapabilityGrant {
         issued_at: u64,
         expires_at: u64,
     ) -> Result<Self, PortalError> {
-        if peer.app_id.is_empty() || resource_id.is_empty() ||
-            expires_at <= issued_at || peer.peer_pid == 0 {
+        if peer.app_id.is_empty()
+            || resource_id.is_empty()
+            || expires_at <= issued_at
+            || peer.peer_pid == 0
+        {
             return Err(PortalError::InvalidGrant);
         }
         Ok(Self {
@@ -94,7 +99,9 @@ impl CapabilityGrant {
         })
     }
 
-    pub fn state(&self) -> GrantState { self.state }
+    pub fn state(&self) -> GrantState {
+        self.state
+    }
 
     pub fn revoke(&mut self) {
         if self.state == GrantState::Active {
@@ -110,7 +117,9 @@ impl CapabilityGrant {
         now: u64,
     ) -> Result<(), PortalError> {
         if now >= self.expires_at {
-            if self.state == GrantState::Active { self.state = GrantState::Expired; }
+            if self.state == GrantState::Active {
+                self.state = GrantState::Expired;
+            }
             return Err(PortalError::Expired);
         }
         match self.state {
@@ -122,21 +131,33 @@ impl CapabilityGrant {
         if !constant_time_eq(token, &self.token) {
             return Err(PortalError::InvalidGrant);
         }
-        if peer.app_id != self.app_id { return Err(PortalError::WrongApplication); }
-        if peer.instance_id != self.instance_id { return Err(PortalError::WrongInstance); }
-        if peer.peer_uid != self.peer_uid || peer.peer_pid != self.peer_pid ||
-            peer.peer_start_time != self.peer_start_time {
+        if peer.app_id != self.app_id {
+            return Err(PortalError::WrongApplication);
+        }
+        if peer.instance_id != self.instance_id {
+            return Err(PortalError::WrongInstance);
+        }
+        if peer.peer_uid != self.peer_uid
+            || peer.peer_pid != self.peer_pid
+            || peer.peer_start_time != self.peer_start_time
+        {
             return Err(PortalError::WrongPeer);
         }
-        if resource_id != self.resource_id { return Err(PortalError::WrongResource); }
-        if self.scope == GrantScope::Once { self.state = GrantState::Consumed; }
+        if resource_id != self.resource_id {
+            return Err(PortalError::WrongResource);
+        }
+        if self.scope == GrantScope::Once {
+            self.state = GrantState::Consumed;
+        }
         Ok(())
     }
 }
 
 fn constant_time_eq(a: &[u8; 32], b: &[u8; 32]) -> bool {
     let mut difference = 0_u8;
-    for index in 0..32 { difference |= a[index] ^ b[index]; }
+    for index in 0..32 {
+        difference |= a[index] ^ b[index];
+    }
     difference == 0
 }
 
@@ -148,10 +169,21 @@ pub struct VerifiedAppIdentity {
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub enum ResourceKind { File, Camera, Microphone, ClipboardRead, ClipboardWrite, ScreenCapture }
+pub enum ResourceKind {
+    File,
+    Camera,
+    Microphone,
+    ClipboardRead,
+    ClipboardWrite,
+    ScreenCapture,
+}
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum PromptChoice { Once, ThisSession, Deny }
+pub enum PromptChoice {
+    Once,
+    ThisSession,
+    Deny,
+}
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct TrustedPrompt {
@@ -169,17 +201,27 @@ impl TrustedPrompt {
         Ok(Self {
             app,
             resource,
-            allowed_choices: [PromptChoice::Once, PromptChoice::ThisSession, PromptChoice::Deny],
+            allowed_choices: [
+                PromptChoice::Once,
+                PromptChoice::ThisSession,
+                PromptChoice::Deny,
+            ],
             trusted_compositor_only: true,
         })
     }
 }
 
 pub fn parse_bounded_frame(input: &[u8]) -> Result<&[u8], PortalError> {
-    if input.len() < 4 { return Err(PortalError::InvalidFrame); }
+    if input.len() < 4 {
+        return Err(PortalError::InvalidFrame);
+    }
     let length = u32::from_be_bytes([input[0], input[1], input[2], input[3]]) as usize;
-    if length > MAX_IPC_FRAME { return Err(PortalError::FrameTooLarge); }
-    if input.len() != length + 4 { return Err(PortalError::InvalidFrame); }
+    if length > MAX_IPC_FRAME {
+        return Err(PortalError::FrameTooLarge);
+    }
+    if input.len() != length + 4 {
+        return Err(PortalError::InvalidFrame);
+    }
     Ok(&input[4..])
 }
 
@@ -189,47 +231,89 @@ mod tests {
     use proptest::prelude::*;
 
     fn peer(app: &str, instance: u8, pid: u32) -> PeerIdentity {
-        PeerIdentity { app_id: app.into(), instance_id: [instance;16], peer_uid: 1000,
-            peer_pid: pid, peer_start_time: 42 }
+        PeerIdentity {
+            app_id: app.into(),
+            instance_id: [instance; 16],
+            peer_uid: 1000,
+            peer_pid: pid,
+            peer_start_time: 42,
+        }
     }
 
     #[test]
     fn once_is_consumed_and_cannot_replay() {
         let p = peer("org.lunaos.editor", 1, 123);
-        let mut g = CapabilityGrant::issue([7;32], &p, "file:abc", GrantScope::Once, 1, 100).unwrap();
-        assert_eq!(g.authorize(&[7;32], &p, "file:abc", 2), Ok(()));
+        let mut g =
+            CapabilityGrant::issue([7; 32], &p, "file:abc", GrantScope::Once, 1, 100).unwrap();
+        assert_eq!(g.authorize(&[7; 32], &p, "file:abc", 2), Ok(()));
         assert_eq!(g.state(), GrantState::Consumed);
-        assert_eq!(g.authorize(&[7;32], &p, "file:abc", 3), Err(PortalError::Consumed));
+        assert_eq!(
+            g.authorize(&[7; 32], &p, "file:abc", 3),
+            Err(PortalError::Consumed)
+        );
     }
 
     #[test]
     fn revoked_and_expired_grants_do_not_resurrect() {
         let p = peer("org.lunaos.editor", 1, 123);
-        let mut g = CapabilityGrant::issue([7;32], &p, "camera:0", GrantScope::ThisSession, 1, 10).unwrap();
+        let mut g = CapabilityGrant::issue([7; 32], &p, "camera:0", GrantScope::ThisSession, 1, 10)
+            .unwrap();
         g.revoke();
-        assert_eq!(g.authorize(&[7;32], &p, "camera:0", 2), Err(PortalError::Revoked));
+        assert_eq!(
+            g.authorize(&[7; 32], &p, "camera:0", 2),
+            Err(PortalError::Revoked)
+        );
         assert_eq!(g.state(), GrantState::Revoked);
-        let mut e = CapabilityGrant::issue([8;32], &p, "mic:0", GrantScope::ThisSession, 1, 10).unwrap();
-        assert_eq!(e.authorize(&[8;32], &p, "mic:0", 10), Err(PortalError::Expired));
+        let mut e =
+            CapabilityGrant::issue([8; 32], &p, "mic:0", GrantScope::ThisSession, 1, 10).unwrap();
+        assert_eq!(
+            e.authorize(&[8; 32], &p, "mic:0", 10),
+            Err(PortalError::Expired)
+        );
         assert_eq!(e.state(), GrantState::Expired);
-        assert_eq!(e.authorize(&[8;32], &p, "mic:0", 11), Err(PortalError::Expired));
+        assert_eq!(
+            e.authorize(&[8; 32], &p, "mic:0", 11),
+            Err(PortalError::Expired)
+        );
     }
 
     #[test]
     fn grant_is_bound_to_identity_resource_and_process_incarnation() {
         let p = peer("org.lunaos.editor", 1, 123);
-        let mut g = CapabilityGrant::issue([7;32], &p, "file:a", GrantScope::ThisSession, 1, 100).unwrap();
-        assert_eq!(g.authorize(&[7;32], &peer("org.lunaos.browser",1,123), "file:a", 2), Err(PortalError::WrongApplication));
-        assert_eq!(g.authorize(&[7;32], &peer("org.lunaos.editor",2,123), "file:a", 2), Err(PortalError::WrongInstance));
-        assert_eq!(g.authorize(&[7;32], &peer("org.lunaos.editor",1,999), "file:a", 2), Err(PortalError::WrongPeer));
-        assert_eq!(g.authorize(&[7;32], &p, "file:b", 2), Err(PortalError::WrongResource));
+        let mut g =
+            CapabilityGrant::issue([7; 32], &p, "file:a", GrantScope::ThisSession, 1, 100).unwrap();
+        assert_eq!(
+            g.authorize(&[7; 32], &peer("org.lunaos.browser", 1, 123), "file:a", 2),
+            Err(PortalError::WrongApplication)
+        );
+        assert_eq!(
+            g.authorize(&[7; 32], &peer("org.lunaos.editor", 2, 123), "file:a", 2),
+            Err(PortalError::WrongInstance)
+        );
+        assert_eq!(
+            g.authorize(&[7; 32], &peer("org.lunaos.editor", 1, 999), "file:a", 2),
+            Err(PortalError::WrongPeer)
+        );
+        assert_eq!(
+            g.authorize(&[7; 32], &p, "file:b", 2),
+            Err(PortalError::WrongResource)
+        );
     }
 
     #[test]
     fn frame_parser_is_bounded_and_exact() {
-        assert_eq!(parse_bounded_frame(&[0,0,0,3,b'a',b'b',b'c']), Ok(&b"abc"[..]));
-        assert_eq!(parse_bounded_frame(&[0,1,0,0]), Err(PortalError::FrameTooLarge));
-        assert_eq!(parse_bounded_frame(&[0,0,0,2,b'a']), Err(PortalError::InvalidFrame));
+        assert_eq!(
+            parse_bounded_frame(&[0, 0, 0, 3, b'a', b'b', b'c']),
+            Ok(&b"abc"[..])
+        );
+        assert_eq!(
+            parse_bounded_frame(&[0, 1, 0, 0]),
+            Err(PortalError::FrameTooLarge)
+        );
+        assert_eq!(
+            parse_bounded_frame(&[0, 0, 0, 2, b'a']),
+            Err(PortalError::InvalidFrame)
+        );
     }
 
     proptest! {
@@ -248,11 +332,16 @@ mod kani_proofs {
 
     #[kani::proof]
     fn verify_portal_state_machine() {
-        let peer = PeerIdentity { app_id: "app-a".into(), instance_id: [1;16],
-            peer_uid: 1000, peer_pid: 10, peer_start_time: 50 };
-        let token = [7;32];
-        let mut grant = CapabilityGrant::issue(token, &peer, "resource-x",
-            GrantScope::Once, 1, 100).unwrap();
+        let peer = PeerIdentity {
+            app_id: "app-a".into(),
+            instance_id: [1; 16],
+            peer_uid: 1000,
+            peer_pid: 10,
+            peer_start_time: 50,
+        };
+        let token = [7; 32];
+        let mut grant =
+            CapabilityGrant::issue(token, &peer, "resource-x", GrantScope::Once, 1, 100).unwrap();
         let now: u64 = kani::any();
         if now >= 100 {
             assert!(grant.authorize(&token, &peer, "resource-x", now).is_err());
@@ -260,9 +349,23 @@ mod kani_proofs {
         } else {
             assert_eq!(grant.authorize(&token, &peer, "resource-x", now), Ok(()));
             assert_eq!(grant.state(), GrantState::Consumed);
-            assert_eq!(grant.authorize(&token, &peer, "resource-x", now), Err(PortalError::Consumed));
+            assert_eq!(
+                grant.authorize(&token, &peer, "resource-x", now),
+                Err(PortalError::Consumed)
+            );
         }
-        assert!(grant.authorize(&token, &PeerIdentity { app_id: "app-b".into(), ..peer.clone() },
-            "resource-x", 2).is_err());
+        assert!(
+            grant
+                .authorize(
+                    &token,
+                    &PeerIdentity {
+                        app_id: "app-b".into(),
+                        ..peer.clone()
+                    },
+                    "resource-x",
+                    2
+                )
+                .is_err()
+        );
     }
 }

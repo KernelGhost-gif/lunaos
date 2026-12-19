@@ -53,14 +53,28 @@ pub struct CgroupV2 {
 }
 
 impl CgroupV2 {
-    pub fn create(root: &Path, name: &str, profile: &luna_policyc::CgroupProfile) -> io::Result<Self> {
-        if name.is_empty() || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_') {
-            return Err(io::Error::new(io::ErrorKind::InvalidInput, "invalid cgroup name"));
+    pub fn create(
+        root: &Path,
+        name: &str,
+        profile: &luna_policyc::CgroupProfile,
+    ) -> io::Result<Self> {
+        if name.is_empty()
+            || !name
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+        {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "invalid cgroup name",
+            ));
         }
         let controllers = fs::read_to_string(root.join("cgroup.controllers"))?;
         for required in ["cpu", "memory", "pids"] {
             if !controllers.split_whitespace().any(|v| v == required) {
-                return Err(io::Error::new(io::ErrorKind::Unsupported, format!("cgroup controller {required} is unavailable")));
+                return Err(io::Error::new(
+                    io::ErrorKind::Unsupported,
+                    format!("cgroup controller {required} is unavailable"),
+                ));
             }
         }
         let path = root.join(name);
@@ -69,7 +83,10 @@ impl CgroupV2 {
             ("memory.max", profile.memory_max.to_string()),
             ("memory.swap.max", profile.memory_swap_max.to_string()),
             ("pids.max", profile.pids_max.to_string()),
-            ("cpu.max", format!("{} {}", profile.cpu_quota_us, profile.cpu_period_us)),
+            (
+                "cpu.max",
+                format!("{} {}", profile.cpu_quota_us, profile.cpu_period_us),
+            ),
         ];
         for (file, value) in writes {
             if let Err(error) = fs::write(path.join(file), value) {
@@ -81,7 +98,12 @@ impl CgroupV2 {
     }
 
     pub fn attach_pid(&self, pid: u32) -> io::Result<()> {
-        if pid == 0 { return Err(io::Error::new(io::ErrorKind::InvalidInput, "PID must be non-zero")); }
+        if pid == 0 {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "PID must be non-zero",
+            ));
+        }
         fs::write(self.path.join("cgroup.procs"), pid.to_string())
     }
 
@@ -89,9 +111,13 @@ impl CgroupV2 {
         self.attach_pid(std::process::id())
     }
 
-    pub fn path(&self) -> &Path { &self.path }
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
 
-    pub fn remove(self) -> io::Result<()> { fs::remove_dir(self.path) }
+    pub fn remove(self) -> io::Result<()> {
+        fs::remove_dir(self.path)
+    }
 }
 
 #[repr(C)]
@@ -138,19 +164,25 @@ struct FsVerityDigest {
 #[repr(align(8))]
 struct ControlBuffer([u8; 64]);
 
-fn last_errno() -> io::Error { io::Error::last_os_error() }
+fn last_errno() -> io::Error {
+    io::Error::last_os_error()
+}
 
 fn close_fd(fd: RawFd) {
     if fd >= 0 {
         // SAFETY: fd is owned by this crate's local syscall path and is closed exactly once.
-        unsafe { libc::close(fd); }
+        unsafe {
+            libc::close(fd);
+        }
     }
 }
 
 pub fn set_no_new_privs() -> io::Result<()> {
     // SAFETY: PR_SET_NO_NEW_PRIVS takes scalar arguments and no pointers.
     let result = unsafe { libc::prctl(libc::PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) };
-    if result == -1 { return Err(last_errno()); }
+    if result == -1 {
+        return Err(last_errno());
+    }
     Ok(())
 }
 
@@ -158,7 +190,9 @@ pub fn set_dumpable(enabled: bool) -> io::Result<()> {
     let value = i32::from(enabled);
     // SAFETY: PR_SET_DUMPABLE takes a scalar integer argument.
     let result = unsafe { libc::prctl(libc::PR_SET_DUMPABLE, value, 0, 0, 0) };
-    if result == -1 { return Err(last_errno()); }
+    if result == -1 {
+        return Err(last_errno());
+    }
     Ok(())
 }
 
@@ -169,106 +203,167 @@ pub fn drop_all_capabilities() -> io::Result<()> {
         let result = unsafe { libc::prctl(libc::PR_CAPBSET_DROP, capability, 0, 0, 0) };
         if result == -1 {
             let error = last_errno();
-            if error.raw_os_error() != Some(libc::EINVAL) { return Err(error); }
+            if error.raw_os_error() != Some(libc::EINVAL) {
+                return Err(error);
+            }
         }
     }
     // SAFETY: PR_CAP_AMBIENT_CLEAR_ALL uses scalar arguments and does not dereference pointers.
     let ambient = unsafe { libc::prctl(PR_CAP_AMBIENT, PR_CAP_AMBIENT_CLEAR_ALL, 0, 0, 0) };
     if ambient == -1 {
         let error = last_errno();
-        if error.raw_os_error() != Some(libc::EINVAL) { return Err(error); }
+        if error.raw_os_error() != Some(libc::EINVAL) {
+            return Err(error);
+        }
     }
-    let header = CapHeader { version: 0x2008_0522, pid: 0 };
-    let data = [CapData { effective: 0, permitted: 0, inheritable: 0 }; 2];
+    let header = CapHeader {
+        version: 0x2008_0522,
+        pid: 0,
+    };
+    let data = [CapData {
+        effective: 0,
+        permitted: 0,
+        inheritable: 0,
+    }; 2];
     // SAFETY: header and data follow Linux capability ABI v3, and both pointers remain valid for the syscall.
     let result = unsafe { libc::syscall(libc::SYS_capset, &header, data.as_ptr()) };
-    if result == -1 { return Err(last_errno()); }
+    if result == -1 {
+        return Err(last_errno());
+    }
     Ok(())
 }
 
 fn close_range(first: u32, last: u32) -> io::Result<()> {
-    if first > last { return Ok(()); }
+    if first > last {
+        return Ok(());
+    }
     // SAFETY: close_range consumes scalar descriptor bounds and flags.
     let result = unsafe { libc::syscall(CLOSE_RANGE, first, last, 0_u32) };
-    if result == -1 { return Err(last_errno()); }
+    if result == -1 {
+        return Err(last_errno());
+    }
     Ok(())
 }
 
 pub fn close_range_except(keep: &[RawFd]) -> io::Result<()> {
-    let mut descriptors = keep.iter().copied().filter(|fd| *fd >= 3).collect::<Vec<_>>();
+    let mut descriptors = keep
+        .iter()
+        .copied()
+        .filter(|fd| *fd >= 3)
+        .collect::<Vec<_>>();
     descriptors.sort_unstable();
     descriptors.dedup();
     let mut first = 3_u32;
     for fd in descriptors {
-        let end = u32::try_from(fd).map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "negative or invalid descriptor"))?;
+        let end = u32::try_from(fd).map_err(|_| {
+            io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "negative or invalid descriptor",
+            )
+        })?;
         if first < end {
             close_range(first, end - 1)?;
         }
-        first = end.checked_add(1).ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "descriptor overflow"))?;
+        first = end
+            .checked_add(1)
+            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "descriptor overflow"))?;
     }
     close_range(first, u32::MAX)
 }
 
 pub fn install_seccomp(program: &SeccompProgram) -> io::Result<()> {
-    let filters = program.instructions().iter().map(|instruction: &BpfInsn| libc::sock_filter {
-        code: instruction.code,
-        jt: instruction.jt,
-        jf: instruction.jf,
-        k: instruction.k,
-    }).collect::<Vec<_>>();
+    let filters = program
+        .instructions()
+        .iter()
+        .map(|instruction: &BpfInsn| libc::sock_filter {
+            code: instruction.code,
+            jt: instruction.jt,
+            jf: instruction.jf,
+            k: instruction.k,
+        })
+        .collect::<Vec<_>>();
     if filters.is_empty() || filters.len() > u16::MAX as usize {
-        return Err(io::Error::new(io::ErrorKind::InvalidInput, "invalid seccomp program length"));
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "invalid seccomp program length",
+        ));
     }
     let filter_program = libc::sock_fprog {
         len: filters.len() as u16,
         filter: filters.as_ptr() as *mut libc::sock_filter,
     };
     // SAFETY: the sock_fprog points to a live, correctly laid out filter array for the duration of seccomp().
-    let result = unsafe { libc::syscall(
-        libc::SYS_seccomp,
-        SECCOMP_SET_MODE_FILTER,
-        0_u32,
-        &filter_program as *const libc::sock_fprog,
-    ) };
-    if result == -1 { return Err(last_errno()); }
+    let result = unsafe {
+        libc::syscall(
+            libc::SYS_seccomp,
+            SECCOMP_SET_MODE_FILTER,
+            0_u32,
+            &filter_program as *const libc::sock_fprog,
+        )
+    };
+    if result == -1 {
+        return Err(last_errno());
+    }
     Ok(())
 }
 
 pub fn landlock_abi() -> io::Result<u32> {
     // SAFETY: VERSION mode explicitly requires a null attr pointer and zero size.
-    let result = unsafe { libc::syscall(
-        LANDLOCK_CREATE_RULESET_SYSCALL,
-        std::ptr::null::<LandlockRulesetAttr>(),
-        0_usize,
-        LANDLOCK_CREATE_RULESET_VERSION,
-    ) };
-    if result == -1 { return Err(last_errno()); }
-    u32::try_from(result).map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "invalid Landlock ABI version"))
+    let result = unsafe {
+        libc::syscall(
+            LANDLOCK_CREATE_RULESET_SYSCALL,
+            std::ptr::null::<LandlockRulesetAttr>(),
+            0_usize,
+            LANDLOCK_CREATE_RULESET_VERSION,
+        )
+    };
+    if result == -1 {
+        return Err(last_errno());
+    }
+    u32::try_from(result)
+        .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "invalid Landlock ABI version"))
 }
 
 fn open_path_beneath_root(path: &str) -> io::Result<OwnedFd> {
-    let relative = path.strip_prefix('/').ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "Landlock path must be absolute"))?;
-    let relative = CString::new(relative.as_bytes()).map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "NUL in path"))?;
+    let relative = path.strip_prefix('/').ok_or_else(|| {
+        io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "Landlock path must be absolute",
+        )
+    })?;
+    let relative = CString::new(relative.as_bytes())
+        .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "NUL in path"))?;
     // SAFETY: open() receives a static NUL-terminated root path and scalar flags.
     let root_fd = unsafe { libc::open(c"/".as_ptr(), libc::O_PATH | libc::O_CLOEXEC) };
-    if root_fd == -1 { return Err(last_errno()); }
+    if root_fd == -1 {
+        return Err(last_errno());
+    }
     let how = OpenHow {
         flags: (libc::O_PATH | libc::O_CLOEXEC) as u64,
         mode: 0,
         resolve: RESOLVE_BENEATH | RESOLVE_NO_MAGICLINKS | RESOLVE_NO_SYMLINKS,
     };
     // SAFETY: root_fd is a valid directory FD; relative is NUL-terminated; how is fully initialized.
-    let result = unsafe { libc::syscall(
-        OPENAT2_SYSCALL,
-        root_fd,
-        relative.as_ptr(),
-        &how as *const OpenHow,
-        std::mem::size_of::<OpenHow>(),
-    ) };
-    let error = if result == -1 { Some(last_errno()) } else { None };
+    let result = unsafe {
+        libc::syscall(
+            OPENAT2_SYSCALL,
+            root_fd,
+            relative.as_ptr(),
+            &how as *const OpenHow,
+            std::mem::size_of::<OpenHow>(),
+        )
+    };
+    let error = if result == -1 {
+        Some(last_errno())
+    } else {
+        None
+    };
     close_fd(root_fd);
-    if let Some(error) = error { return Err(error); }
-    let raw = i32::try_from(result).map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "invalid path FD"))?;
+    if let Some(error) = error {
+        return Err(error);
+    }
+    let raw = i32::try_from(result)
+        .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "invalid path FD"))?;
     // SAFETY: openat2 returned a newly owned descriptor on success.
     Ok(unsafe { OwnedFd::from_raw_fd(raw) })
 }
@@ -276,7 +371,10 @@ fn open_path_beneath_root(path: &str) -> io::Result<OwnedFd> {
 pub fn apply_landlock_plan(plan: &LandlockPlan) -> io::Result<()> {
     let abi = landlock_abi()?;
     if abi < plan.minimum_abi {
-        return Err(io::Error::new(io::ErrorKind::Unsupported, format!("Landlock ABI {abi} is below required {}", plan.minimum_abi)));
+        return Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            format!("Landlock ABI {abi} is below required {}", plan.minimum_abi),
+        ));
     }
     set_no_new_privs()?;
     let attr = LandlockRulesetAttr {
@@ -284,19 +382,26 @@ pub fn apply_landlock_plan(plan: &LandlockPlan) -> io::Result<()> {
         handled_access_net: plan.handled_net_access,
     };
     // SAFETY: attr is a valid Landlock ruleset attribute and the size matches its ABI layout.
-    let ruleset = unsafe { libc::syscall(
-        LANDLOCK_CREATE_RULESET_SYSCALL,
-        &attr as *const LandlockRulesetAttr,
-        std::mem::size_of::<LandlockRulesetAttr>(),
-        0_u32,
-    ) };
-    if ruleset == -1 { return Err(last_errno()); }
+    let ruleset = unsafe {
+        libc::syscall(
+            LANDLOCK_CREATE_RULESET_SYSCALL,
+            &attr as *const LandlockRulesetAttr,
+            std::mem::size_of::<LandlockRulesetAttr>(),
+            0_u32,
+        )
+    };
+    if ruleset == -1 {
+        return Err(last_errno());
+    }
     let ruleset_fd = ruleset as RawFd;
 
     for rule in &plan.rules {
         let path_fd = match open_path_beneath_root(rule.path.as_str()) {
             Ok(fd) => fd,
-            Err(error) => { close_fd(ruleset_fd); return Err(error); }
+            Err(error) => {
+                close_fd(ruleset_fd);
+                return Err(error);
+            }
         };
         let beneath = LandlockPathBeneathAttr {
             allowed_access: rule.access.0,
@@ -304,13 +409,15 @@ pub fn apply_landlock_plan(plan: &LandlockPlan) -> io::Result<()> {
             _padding: 0,
         };
         // SAFETY: path_fd is an O_PATH descriptor and beneath points to a valid path-beneath rule.
-        let added = unsafe { libc::syscall(
-            LANDLOCK_ADD_RULE_SYSCALL,
-            ruleset_fd,
-            LANDLOCK_RULE_PATH_BENEATH,
-            &beneath as *const LandlockPathBeneathAttr,
-            0_u32,
-        ) };
+        let added = unsafe {
+            libc::syscall(
+                LANDLOCK_ADD_RULE_SYSCALL,
+                ruleset_fd,
+                LANDLOCK_RULE_PATH_BENEATH,
+                &beneath as *const LandlockPathBeneathAttr,
+                0_u32,
+            )
+        };
         if added == -1 {
             let error = last_errno();
             drop(path_fd);
@@ -320,32 +427,47 @@ pub fn apply_landlock_plan(plan: &LandlockPlan) -> io::Result<()> {
     }
     // SAFETY: ruleset_fd remains open and was created by landlock_create_ruleset.
     let restricted = unsafe { libc::syscall(LANDLOCK_RESTRICT_SELF_SYSCALL, ruleset_fd, 0_u32) };
-    let error = if restricted == -1 { Some(last_errno()) } else { None };
+    let error = if restricted == -1 {
+        Some(last_errno())
+    } else {
+        None
+    };
     close_fd(ruleset_fd);
-    if let Some(error) = error { return Err(error); }
+    if let Some(error) = error {
+        return Err(error);
+    }
     Ok(())
 }
 
 pub fn set_mounts_private() -> io::Result<()> {
     // SAFETY: mount with null source/type/data is valid for MS_REC | MS_PRIVATE propagation change.
-    let result = unsafe { libc::mount(
-        std::ptr::null(),
-        c"/".as_ptr(),
-        std::ptr::null(),
-        (libc::MS_REC | libc::MS_PRIVATE) as libc::c_ulong,
-        std::ptr::null(),
-    ) };
-    if result == -1 { return Err(last_errno()); }
+    let result = unsafe {
+        libc::mount(
+            std::ptr::null(),
+            c"/".as_ptr(),
+            std::ptr::null(),
+            (libc::MS_REC | libc::MS_PRIVATE) as libc::c_ulong,
+            std::ptr::null(),
+        )
+    };
+    if result == -1 {
+        return Err(last_errno());
+    }
     Ok(())
 }
 
 pub fn unshare_namespaces(flags: libc::c_int) -> io::Result<()> {
     if flags & libc::CLONE_NEWPID != 0 {
-        return Err(io::Error::new(io::ErrorKind::Unsupported, "CLONE_NEWPID requires the clone3/re-exec supervisor path"));
+        return Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            "CLONE_NEWPID requires the clone3/re-exec supervisor path",
+        ));
     }
     // SAFETY: flags are supplied by the trusted launch plan, not application input.
     let result = unsafe { libc::unshare(flags) };
-    if result == -1 { return Err(last_errno()); }
+    if result == -1 {
+        return Err(last_errno());
+    }
     Ok(())
 }
 
@@ -354,36 +476,61 @@ pub fn clone3_supported() -> bool {
     // ENOSYS means the kernel does not implement clone3; EINVAL means it does.
     // SAFETY: null pointer and size zero are intentionally invalid and cannot create a task.
     let result = unsafe { libc::syscall(CLONE3_SYSCALL, std::ptr::null::<u8>(), 0_usize) };
-    if result == 0 { return false; }
+    if result == 0 {
+        return false;
+    }
     last_errno().raw_os_error() != Some(libc::ENOSYS)
 }
 
 pub fn pidfd_open(pid: libc::pid_t) -> io::Result<OwnedFd> {
-    if pid <= 0 { return Err(io::Error::new(io::ErrorKind::InvalidInput, "PID must be positive")); }
+    if pid <= 0 {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "PID must be positive",
+        ));
+    }
     // SAFETY: pid and flags are scalar pidfd_open arguments.
     let result = unsafe { libc::syscall(PIDFD_OPEN_SYSCALL, pid, 0_u32) };
-    if result == -1 { return Err(last_errno()); }
-    let raw = i32::try_from(result).map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "invalid pidfd"))?;
+    if result == -1 {
+        return Err(last_errno());
+    }
+    let raw = i32::try_from(result)
+        .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "invalid pidfd"))?;
     // SAFETY: pidfd_open returned a newly owned descriptor.
     Ok(unsafe { OwnedFd::from_raw_fd(raw) })
 }
 
 pub fn peer_credentials(socket_fd: RawFd) -> io::Result<PeerCredentials> {
-    let mut credentials = libc::ucred { pid: 0, uid: 0, gid: 0 };
+    let mut credentials = libc::ucred {
+        pid: 0,
+        uid: 0,
+        gid: 0,
+    };
     let mut length = std::mem::size_of::<libc::ucred>() as libc::socklen_t;
     // SAFETY: credentials and length are valid output buffers for SO_PEERCRED.
-    let result = unsafe { libc::getsockopt(
-        socket_fd,
-        libc::SOL_SOCKET,
-        libc::SO_PEERCRED,
-        &mut credentials as *mut libc::ucred as *mut libc::c_void,
-        &mut length,
-    ) };
-    if result == -1 { return Err(last_errno()); }
-    if length as usize != std::mem::size_of::<libc::ucred>() || credentials.pid <= 0 {
-        return Err(io::Error::new(io::ErrorKind::InvalidData, "invalid SO_PEERCRED response"));
+    let result = unsafe {
+        libc::getsockopt(
+            socket_fd,
+            libc::SOL_SOCKET,
+            libc::SO_PEERCRED,
+            &mut credentials as *mut libc::ucred as *mut libc::c_void,
+            &mut length,
+        )
+    };
+    if result == -1 {
+        return Err(last_errno());
     }
-    Ok(PeerCredentials { pid: credentials.pid, uid: credentials.uid, gid: credentials.gid })
+    if length as usize != std::mem::size_of::<libc::ucred>() || credentials.pid <= 0 {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "invalid SO_PEERCRED response",
+        ));
+    }
+    Ok(PeerCredentials {
+        pid: credentials.pid,
+        uid: credentials.uid,
+        gid: credentials.gid,
+    })
 }
 
 fn cmsg_space_for_fd() -> usize {
@@ -393,7 +540,10 @@ fn cmsg_space_for_fd() -> usize {
 
 pub fn send_fd(socket_fd: RawFd, sent_fd: RawFd) -> io::Result<()> {
     let mut payload = [0_u8; 1];
-    let mut iov = libc::iovec { iov_base: payload.as_mut_ptr() as *mut libc::c_void, iov_len: payload.len() };
+    let mut iov = libc::iovec {
+        iov_base: payload.as_mut_ptr() as *mut libc::c_void,
+        iov_len: payload.len(),
+    };
     let mut control = ControlBuffer([0; 64]);
     let header_len = std::mem::size_of::<libc::cmsghdr>();
     let space = cmsg_space_for_fd();
@@ -403,7 +553,10 @@ pub fn send_fd(socket_fd: RawFd, sent_fd: RawFd) -> io::Result<()> {
         (*header).cmsg_len = header_len + std::mem::size_of::<RawFd>();
         (*header).cmsg_level = libc::SOL_SOCKET;
         (*header).cmsg_type = libc::SCM_RIGHTS;
-        std::ptr::write(control.0.as_mut_ptr().add(header_len) as *mut RawFd, sent_fd);
+        std::ptr::write(
+            control.0.as_mut_ptr().add(header_len) as *mut RawFd,
+            sent_fd,
+        );
     }
     // SAFETY: all pointers in msghdr refer to live local buffers for the duration of sendmsg.
     let mut message: libc::msghdr = unsafe { std::mem::zeroed() };
@@ -413,14 +566,24 @@ pub fn send_fd(socket_fd: RawFd, sent_fd: RawFd) -> io::Result<()> {
     message.msg_controllen = space;
     // SAFETY: message references valid payload/control buffers and socket_fd is caller-owned.
     let sent = unsafe { libc::sendmsg(socket_fd, &message, libc::MSG_NOSIGNAL) };
-    if sent == -1 { return Err(last_errno()); }
-    if sent != 1 { return Err(io::Error::new(io::ErrorKind::WriteZero, "SCM_RIGHTS frame was not sent")); }
+    if sent == -1 {
+        return Err(last_errno());
+    }
+    if sent != 1 {
+        return Err(io::Error::new(
+            io::ErrorKind::WriteZero,
+            "SCM_RIGHTS frame was not sent",
+        ));
+    }
     Ok(())
 }
 
 pub fn receive_one_fd(socket_fd: RawFd) -> io::Result<OwnedFd> {
     let mut payload = [0_u8; 1];
-    let mut iov = libc::iovec { iov_base: payload.as_mut_ptr() as *mut libc::c_void, iov_len: payload.len() };
+    let mut iov = libc::iovec {
+        iov_base: payload.as_mut_ptr() as *mut libc::c_void,
+        iov_len: payload.len(),
+    };
     let mut control = ControlBuffer([0; 64]);
     // SAFETY: msghdr is zero-initialized before assigning its valid output buffers.
     let mut message: libc::msghdr = unsafe { std::mem::zeroed() };
@@ -430,32 +593,52 @@ pub fn receive_one_fd(socket_fd: RawFd) -> io::Result<OwnedFd> {
     message.msg_controllen = cmsg_space_for_fd();
     // SAFETY: recvmsg writes only into the live message, iovec and aligned control buffers.
     let received = unsafe { libc::recvmsg(socket_fd, &mut message, libc::MSG_CMSG_CLOEXEC) };
-    if received == -1 { return Err(last_errno()); }
+    if received == -1 {
+        return Err(last_errno());
+    }
     if received != 1 || message.msg_flags & (libc::MSG_CTRUNC | libc::MSG_TRUNC) != 0 {
-        return Err(io::Error::new(io::ErrorKind::InvalidData, "truncated or malformed SCM_RIGHTS frame"));
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "truncated or malformed SCM_RIGHTS frame",
+        ));
     }
     let header_len = std::mem::size_of::<libc::cmsghdr>();
     // SAFETY: recvmsg reports the actual control length; the aligned buffer can contain one header.
     if message.msg_controllen < cmsg_space_for_fd() {
-        return Err(io::Error::new(io::ErrorKind::InvalidData, "missing SCM_RIGHTS control message"));
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "missing SCM_RIGHTS control message",
+        ));
     }
     // SAFETY: the ancillary buffer is aligned and has at least one cmsghdr.
     let header = unsafe { &*(control.0.as_ptr() as *const libc::cmsghdr) };
-    if header.cmsg_level != libc::SOL_SOCKET ||
-        header.cmsg_type != libc::SCM_RIGHTS ||
-        header.cmsg_len != header_len + std::mem::size_of::<RawFd>() {
-        return Err(io::Error::new(io::ErrorKind::InvalidData, "unexpected ancillary data"));
+    if header.cmsg_level != libc::SOL_SOCKET
+        || header.cmsg_type != libc::SCM_RIGHTS
+        || header.cmsg_len != header_len + std::mem::size_of::<RawFd>()
+    {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "unexpected ancillary data",
+        ));
     }
     // SAFETY: the header validated the exact one-FD payload length inside the aligned control buffer.
     let raw_fd = unsafe { std::ptr::read(control.0.as_ptr().add(header_len) as *const RawFd) };
-    if raw_fd < 0 { return Err(io::Error::new(io::ErrorKind::InvalidData, "invalid received FD")); }
+    if raw_fd < 0 {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "invalid received FD",
+        ));
+    }
     // SAFETY: SCM_RIGHTS created a new descriptor owned by this receiver.
     let owned = unsafe { OwnedFd::from_raw_fd(raw_fd) };
     // MSG_CMSG_CLOEXEC must have applied; if it did not, close and fail.
     // SAFETY: fcntl F_GETFD consumes only the descriptor and returns descriptor flags.
     let flags = unsafe { libc::fcntl(owned.as_raw_fd(), libc::F_GETFD) };
     if flags == -1 || flags & libc::FD_CLOEXEC == 0 {
-        return Err(io::Error::new(io::ErrorKind::PermissionDenied, "received FD is not close-on-exec"));
+        return Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "received FD is not close-on-exec",
+        ));
     }
     Ok(owned)
 }
@@ -463,24 +646,37 @@ pub fn receive_one_fd(socket_fd: RawFd) -> io::Result<OwnedFd> {
 pub fn lock_exclusive(file: &File) -> io::Result<()> {
     // SAFETY: flock applies an advisory lock to a valid open file descriptor.
     let result = unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX) };
-    if result == -1 { return Err(last_errno()); }
+    if result == -1 {
+        return Err(last_errno());
+    }
     Ok(())
 }
 
 pub fn unlock(file: &File) -> io::Result<()> {
     // SAFETY: flock unlock applies to a valid open file descriptor.
     let result = unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_UN) };
-    if result == -1 { return Err(last_errno()); }
+    if result == -1 {
+        return Err(last_errno());
+    }
     Ok(())
 }
 
 pub fn measure_fsverity_sha256(file: &File) -> io::Result<[u8; 32]> {
-    let mut digest = FsVerityDigest { digest_algorithm: 0, digest_size: 32, digest: [0; 32] };
+    let mut digest = FsVerityDigest {
+        digest_algorithm: 0,
+        digest_size: 32,
+        digest: [0; 32],
+    };
     // SAFETY: digest has room for the requested 32-byte SHA-256 fs-verity digest.
     let result = unsafe { libc::ioctl(file.as_raw_fd(), FS_IOC_MEASURE_VERITY, &mut digest) };
-    if result == -1 { return Err(last_errno()); }
+    if result == -1 {
+        return Err(last_errno());
+    }
     if digest.digest_size != 32 {
-        return Err(io::Error::new(io::ErrorKind::InvalidData, "fs-verity returned a non-SHA256 digest"));
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "fs-verity returned a non-SHA256 digest",
+        ));
     }
     Ok(digest.digest)
 }
@@ -489,11 +685,18 @@ pub fn probe_kvm() -> io::Result<KvmInfo> {
     let file = OpenOptions::new().read(true).write(true).open("/dev/kvm")?;
     // SAFETY: KVM_GET_API_VERSION has no pointer argument and writes no memory.
     let version = unsafe { libc::ioctl(file.as_raw_fd(), KVM_GET_API_VERSION) };
-    if version == -1 { return Err(last_errno()); }
-    if version != KVM_API_VERSION {
-        return Err(io::Error::new(io::ErrorKind::Unsupported, format!("unexpected KVM API version {version}")));
+    if version == -1 {
+        return Err(last_errno());
     }
-    Ok(KvmInfo { api_version: version })
+    if version != KVM_API_VERSION {
+        return Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            format!("unexpected KVM API version {version}"),
+        ));
+    }
+    Ok(KvmInfo {
+        api_version: version,
+    })
 }
 
 pub fn apply_hardening(
@@ -522,18 +725,38 @@ pub fn read_version_file(path: &Path) -> io::Result<Option<u64>> {
     let mut text = String::new();
     file.read_to_string(&mut text)?;
     let trimmed = text.trim();
-    if trimmed.is_empty() { return Ok(None); }
-    let value = trimmed.parse::<u64>().map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "invalid rollback counter"))?;
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    let value = trimmed
+        .parse::<u64>()
+        .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "invalid rollback counter"))?;
     Ok(Some(value))
 }
 
 pub fn atomic_write_version(path: &Path, version: u64) -> io::Result<()> {
-    let parent = path.parent().ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "rollback counter requires a parent directory"))?;
-    let file_name = path.file_name()
+    let parent = path.parent().ok_or_else(|| {
+        io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "rollback counter requires a parent directory",
+        )
+    })?;
+    let file_name = path
+        .file_name()
         .and_then(|value| value.to_str())
-        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "rollback counter filename must be valid UTF-8"))?;
+        .ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "rollback counter filename must be valid UTF-8",
+            )
+        })?;
     let temp = parent.join(format!(".{file_name}.{}.tmp", std::process::id()));
-    let mut file = OpenOptions::new().write(true).create_new(true).mode(0o600).custom_flags(libc::O_CLOEXEC | libc::O_NOFOLLOW).open(&temp)?;
+    let mut file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .custom_flags(libc::O_CLOEXEC | libc::O_NOFOLLOW)
+        .open(&temp)?;
     write!(file, "{version}\n")?;
     file.sync_all()?;
     drop(file);

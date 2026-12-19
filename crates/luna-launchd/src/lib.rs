@@ -8,8 +8,8 @@
 use ed25519_dalek::{Signature, VerifyingKey};
 use luna_egressd::{EgressRule, Protocol};
 use luna_policyc::{
-    compile_cgroup_profile, compile_landlock_plan, compile_seccomp,
-    generate_selinux_cil, Arch, FsAccess, LandlockPlan, PolicyError, SeccompProgram,
+    Arch, FsAccess, LandlockPlan, PolicyError, SeccompProgram, compile_cgroup_profile,
+    compile_landlock_plan, compile_seccomp, generate_selinux_cil,
 };
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
@@ -21,24 +21,41 @@ use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum VerifyError {
-    InvalidSignature, InvalidPublicKey, InvalidPayload, ExpiredMetadata,
-    MetadataRollback, ZeroVersion, PackageDigestMismatch,
-    InvalidFsVerityDigest, InvalidManifest, UnsupportedProfile,
-    Policy(PolicyError), FsVerityUnavailable, FsVerityMismatch,
+    InvalidSignature,
+    InvalidPublicKey,
+    InvalidPayload,
+    ExpiredMetadata,
+    MetadataRollback,
+    ZeroVersion,
+    PackageDigestMismatch,
+    InvalidFsVerityDigest,
+    InvalidManifest,
+    UnsupportedProfile,
+    Policy(PolicyError),
+    FsVerityUnavailable,
+    FsVerityMismatch,
     RollbackStore(io::ErrorKind),
 }
 impl fmt::Display for VerifyError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result { write!(f, "{self:?}") }
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{self:?}")
+    }
 }
 impl std::error::Error for VerifyError {}
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct Publisher { pub name: String, pub key_id: String }
+pub struct Publisher {
+    pub name: String,
+    pub key_id: String,
+}
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
 #[serde(rename_all = "lowercase")]
-pub enum SandboxTier { Standard, Microvm }
+pub enum SandboxTier {
+    Standard,
+    Microvm,
+}
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -48,13 +65,18 @@ pub struct SandboxSpec {
     #[serde(default = "default_network_mode")]
     pub network_mode: String,
 }
-fn default_network_mode() -> String { "none".to_owned() }
+fn default_network_mode() -> String {
+    "none".to_owned()
+}
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
 pub enum FileAccess {
-    #[serde(rename = "read")] Read,
-    #[serde(rename = "write")] Write,
-    #[serde(rename = "read-write")] ReadWrite,
+    #[serde(rename = "read")]
+    Read,
+    #[serde(rename = "write")]
+    Write,
+    #[serde(rename = "read-write")]
+    ReadWrite,
 }
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -64,11 +86,16 @@ pub struct FileGrant {
     #[serde(default = "default_revocable")]
     pub revocable: bool,
 }
-fn default_revocable() -> bool { true }
+fn default_revocable() -> bool {
+    true
+}
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
 #[serde(rename_all = "lowercase")]
-pub enum NetworkProtocol { Tcp, Udp }
+pub enum NetworkProtocol {
+    Tcp,
+    Udp,
+}
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct NetworkGrant {
@@ -105,7 +132,9 @@ pub struct ResourceLimits {
     #[serde(default = "default_io_weight")]
     pub io_weight: u32,
 }
-fn default_io_weight() -> u32 { 100 }
+fn default_io_weight() -> u32 {
+    100
+}
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -139,19 +168,32 @@ pub struct VerifiedManifest {
     raw_payload_sha256: [u8; 32],
 }
 impl VerifiedManifest {
-    pub fn metadata_version(&self) -> u64 { self.metadata_version }
-    pub fn expires_at(&self) -> u64 { self.expires_at }
-    pub fn fsverity_digest(&self) -> &[u8; 32] { &self.fsverity_digest }
-    pub fn manifest(&self) -> &Manifest { &self.manifest }
-    pub fn raw_payload_sha256(&self) -> &[u8; 32] { &self.raw_payload_sha256 }
+    pub fn metadata_version(&self) -> u64 {
+        self.metadata_version
+    }
+    pub fn expires_at(&self) -> u64 {
+        self.expires_at
+    }
+    pub fn fsverity_digest(&self) -> &[u8; 32] {
+        &self.fsverity_digest
+    }
+    pub fn manifest(&self) -> &Manifest {
+        &self.manifest
+    }
+    pub fn raw_payload_sha256(&self) -> &[u8; 32] {
+        &self.raw_payload_sha256
+    }
 }
 
 fn decode_hex_32(text: &str) -> Result<[u8; 32], VerifyError> {
-    if text.len() != 64 { return Err(VerifyError::InvalidFsVerityDigest); }
+    if text.len() != 64 {
+        return Err(VerifyError::InvalidFsVerityDigest);
+    }
     let mut out = [0_u8; 32];
     for (index, slot) in out.iter_mut().enumerate() {
         let start = index * 2;
-        *slot = u8::from_str_radix(&text[start..start + 2], 16).map_err(|_| VerifyError::InvalidFsVerityDigest)?;
+        *slot = u8::from_str_radix(&text[start..start + 2], 16)
+            .map_err(|_| VerifyError::InvalidFsVerityDigest)?;
     }
     Ok(out)
 }
@@ -167,31 +209,61 @@ fn package_digest(bytes: &[u8]) -> String {
     out
 }
 
-fn metadata_gate(version: u64, last: u64, expires: u64, now: u64, signature_valid: bool) -> Result<(), VerifyError> {
-    if !signature_valid { return Err(VerifyError::InvalidSignature); }
-    if version == 0 { return Err(VerifyError::ZeroVersion); }
-    if version <= last { return Err(VerifyError::MetadataRollback); }
-    if now >= expires { return Err(VerifyError::ExpiredMetadata); }
+fn metadata_gate(
+    version: u64,
+    last: u64,
+    expires: u64,
+    now: u64,
+    signature_valid: bool,
+) -> Result<(), VerifyError> {
+    if !signature_valid {
+        return Err(VerifyError::InvalidSignature);
+    }
+    if version == 0 {
+        return Err(VerifyError::ZeroVersion);
+    }
+    if version <= last {
+        return Err(VerifyError::MetadataRollback);
+    }
+    if now >= expires {
+        return Err(VerifyError::ExpiredMetadata);
+    }
     Ok(())
 }
 
 fn validate_manifest(manifest: &Manifest) -> Result<(), VerifyError> {
-    if manifest.schema_version != 1 ||
-        manifest.app_id.is_empty() || manifest.app_id.len() > 128 ||
-        !manifest.app_id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'_' || b == b'-') ||
-        manifest.version.is_empty() || manifest.version.len() > 64 ||
-        manifest.publisher.name.is_empty() || manifest.publisher.name.len() > 128 ||
-        manifest.publisher.key_id.len() < 16 || manifest.publisher.key_id.len() > 128 ||
-        manifest.entrypoint.is_empty() || manifest.entrypoint.len() > 64 ||
-        manifest.entrypoint.iter().any(|arg| arg.is_empty() || arg.len() > 4096) ||
-        manifest.resources.io_weight == 0 || manifest.resources.io_weight > 10_000 {
+    if manifest.schema_version != 1
+        || manifest.app_id.is_empty()
+        || manifest.app_id.len() > 128
+        || !manifest
+            .app_id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'_' || b == b'-')
+        || manifest.version.is_empty()
+        || manifest.version.len() > 64
+        || manifest.publisher.name.is_empty()
+        || manifest.publisher.name.len() > 128
+        || manifest.publisher.key_id.len() < 16
+        || manifest.publisher.key_id.len() > 128
+        || manifest.entrypoint.is_empty()
+        || manifest.entrypoint.len() > 64
+        || manifest
+            .entrypoint
+            .iter()
+            .any(|arg| arg.is_empty() || arg.len() > 4096)
+        || manifest.resources.io_weight == 0
+        || manifest.resources.io_weight > 10_000
+    {
         return Err(VerifyError::InvalidManifest);
     }
-    if manifest.sandbox.profile != "strict-desktop-v1" { return Err(VerifyError::UnsupportedProfile); }
-    if manifest.resources.memory_max_bytes < 16 * 1024 * 1024 ||
-        manifest.resources.memory_swap_max_bytes != 0 ||
-        !(2..=65_536).contains(&manifest.resources.pids_max) ||
-        !(1..=1000).contains(&manifest.resources.cpu_quota_percent) {
+    if manifest.sandbox.profile != "strict-desktop-v1" {
+        return Err(VerifyError::UnsupportedProfile);
+    }
+    if manifest.resources.memory_max_bytes < 16 * 1024 * 1024
+        || manifest.resources.memory_swap_max_bytes != 0
+        || !(2..=65_536).contains(&manifest.resources.pids_max)
+        || !(1..=1000).contains(&manifest.resources.cpu_quota_percent)
+    {
         return Err(VerifyError::InvalidManifest);
     }
     if manifest.sandbox.network_mode != "none" && manifest.sandbox.network_mode != "brokered" {
@@ -200,7 +272,12 @@ fn validate_manifest(manifest: &Manifest) -> Result<(), VerifyError> {
     if !manifest.permissions.network.is_empty() && manifest.sandbox.network_mode != "brokered" {
         return Err(VerifyError::InvalidManifest);
     }
-    if manifest.permissions.network.iter().any(|grant| grant.ports.is_empty() || grant.ports.contains(&0)) {
+    if manifest
+        .permissions
+        .network
+        .iter()
+        .any(|grant| grant.ports.is_empty() || grant.ports.contains(&0))
+    {
         return Err(VerifyError::InvalidManifest);
     }
     for file in &manifest.permissions.files {
@@ -227,14 +304,26 @@ pub fn verify_signed_metadata(
     last_verified_version: u64,
     now_unix_seconds: u64,
 ) -> Result<VerifiedManifest, VerifyError> {
-    if signature_bytes.len() != 64 { return Err(VerifyError::InvalidSignature); }
-    let key = VerifyingKey::from_bytes(trusted_public_key).map_err(|_| VerifyError::InvalidPublicKey)?;
-    let signature = Signature::from_slice(signature_bytes).map_err(|_| VerifyError::InvalidSignature)?;
-    key.verify_strict(raw_payload, &signature).map_err(|_| VerifyError::InvalidSignature)?;
+    if signature_bytes.len() != 64 {
+        return Err(VerifyError::InvalidSignature);
+    }
+    let key =
+        VerifyingKey::from_bytes(trusted_public_key).map_err(|_| VerifyError::InvalidPublicKey)?;
+    let signature =
+        Signature::from_slice(signature_bytes).map_err(|_| VerifyError::InvalidSignature)?;
+    key.verify_strict(raw_payload, &signature)
+        .map_err(|_| VerifyError::InvalidSignature)?;
 
     // The exact signed bytes above are passed to the parser without reserialization.
-    let payload: SignedMetadataPayload = serde_json::from_slice(raw_payload).map_err(|_| VerifyError::InvalidPayload)?;
-    metadata_gate(payload.metadata_version, last_verified_version, payload.expires_at, now_unix_seconds, true)?;
+    let payload: SignedMetadataPayload =
+        serde_json::from_slice(raw_payload).map_err(|_| VerifyError::InvalidPayload)?;
+    metadata_gate(
+        payload.metadata_version,
+        last_verified_version,
+        payload.expires_at,
+        now_unix_seconds,
+        true,
+    )?;
     if package_digest(package_bytes) != payload.manifest.package_digest {
         return Err(VerifyError::PackageDigestMismatch);
     }
@@ -251,16 +340,24 @@ pub fn verify_signed_metadata(
 }
 
 pub fn verify_fsverity_measurement(path: &Path, expected: &[u8; 32]) -> Result<(), VerifyError> {
-    let file = OpenOptions::new().read(true)
+    let file = OpenOptions::new()
+        .read(true)
         .custom_flags(libc::O_CLOEXEC | libc::O_NOFOLLOW)
-        .open(path).map_err(|_| VerifyError::FsVerityUnavailable)?;
-    let measured = luna_sys::measure_fsverity_sha256(&file).map_err(|_| VerifyError::FsVerityUnavailable)?;
-    if &measured != expected { return Err(VerifyError::FsVerityMismatch); }
+        .open(path)
+        .map_err(|_| VerifyError::FsVerityUnavailable)?;
+    let measured =
+        luna_sys::measure_fsverity_sha256(&file).map_err(|_| VerifyError::FsVerityUnavailable)?;
+    if &measured != expected {
+        return Err(VerifyError::FsVerityMismatch);
+    }
     Ok(())
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub enum RiskTier { Tier1Orbit, Tier2Microvm }
+pub enum RiskTier {
+    Tier1Orbit,
+    Tier2Microvm,
+}
 
 #[derive(Clone, Debug)]
 pub struct LaunchPlan {
@@ -288,45 +385,69 @@ pub fn compile_launch_plan(
         ("/lib64".to_owned(), FsAccess::READ_ONLY),
         ("/bin".to_owned(), FsAccess::READ_ONLY),
         ("/run/luna/overlay".to_owned(), FsAccess::READ_WRITE),
-        (format!("/var/lib/luna/apps/{}", manifest.app_id), FsAccess::READ_WRITE),
+        (
+            format!("/var/lib/luna/apps/{}", manifest.app_id),
+            FsAccess::READ_WRITE,
+        ),
         ("/run/luna/portals".to_owned(), FsAccess::READ_ONLY),
     ];
     for grant in &manifest.permissions.files {
-        path_rules.push((grant.path.clone(), match grant.access {
-            FileAccess::Read => FsAccess::READ_ONLY,
-            FileAccess::Write => return Err(VerifyError::InvalidManifest),
-            FileAccess::ReadWrite => FsAccess::READ_WRITE,
-        }));
+        path_rules.push((
+            grant.path.clone(),
+            match grant.access {
+                FileAccess::Read => FsAccess::READ_ONLY,
+                FileAccess::Write => return Err(VerifyError::InvalidManifest),
+                FileAccess::ReadWrite => FsAccess::READ_WRITE,
+            },
+        ));
     }
     let landlock = compile_landlock_plan(&path_rules).map_err(VerifyError::Policy)?;
     let cgroup = compile_cgroup_profile(
         manifest.resources.pids_max,
         manifest.resources.memory_max_bytes,
         manifest.resources.cpu_quota_percent,
-    ).map_err(VerifyError::Policy)?;
+    )
+    .map_err(VerifyError::Policy)?;
     let selinux_cil = generate_selinux_cil(&manifest.app_id, mcs_categories.0, mcs_categories.1)
         .map_err(VerifyError::Policy)?;
-    let egress_rules = manifest.permissions.network.iter().map(|grant| EgressRule {
-        host: grant.host.clone(),
-        protocol: match grant.protocol { NetworkProtocol::Tcp => Protocol::Tcp, NetworkProtocol::Udp => Protocol::Udp },
-        ports: grant.ports.clone(),
-    }).collect();
+    let egress_rules = manifest
+        .permissions
+        .network
+        .iter()
+        .map(|grant| EgressRule {
+            host: grant.host.clone(),
+            protocol: match grant.protocol {
+                NetworkProtocol::Tcp => Protocol::Tcp,
+                NetworkProtocol::Udp => Protocol::Udp,
+            },
+            ports: grant.ports.clone(),
+        })
+        .collect();
     Ok(LaunchPlan {
         app_id: manifest.app_id.clone(),
         tier: match manifest.sandbox.tier {
             SandboxTier::Standard => RiskTier::Tier1Orbit,
             SandboxTier::Microvm => RiskTier::Tier2Microvm,
         },
-        seccomp, landlock, cgroup, selinux_cil, egress_rules,
+        seccomp,
+        landlock,
+        cgroup,
+        selinux_cil,
+        egress_rules,
     })
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum RuntimeError {
-    Unsupported, KvmUnavailable, InvalidMicroVmConfig, ImageDigestMismatch,
+    Unsupported,
+    KvmUnavailable,
+    InvalidMicroVmConfig,
+    ImageDigestMismatch,
 }
 impl fmt::Display for RuntimeError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result { write!(f, "{self:?}") }
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{self:?}")
+    }
 }
 impl std::error::Error for RuntimeError {}
 
@@ -367,12 +488,15 @@ pub struct KvmMicroVmConfig {
     pub guest_cid: u32,
 }
 
-pub struct KvmMicroVmRuntime { pub config: KvmMicroVmConfig }
+pub struct KvmMicroVmRuntime {
+    pub config: KvmMicroVmConfig,
+}
 
 fn sha256_file(path: &Path) -> Result<[u8; 32], RuntimeError> {
     let mut file = File::open(path).map_err(|_| RuntimeError::InvalidMicroVmConfig)?;
     let mut hash = Sha256::new();
-    io::copy(&mut file, &mut HashingWriter(&mut hash)).map_err(|_| RuntimeError::InvalidMicroVmConfig)?;
+    io::copy(&mut file, &mut HashingWriter(&mut hash))
+        .map_err(|_| RuntimeError::InvalidMicroVmConfig)?;
     Ok(hash.finalize().into())
 }
 struct HashingWriter<'a>(&'a mut Sha256);
@@ -381,25 +505,35 @@ impl io::Write for HashingWriter<'_> {
         self.0.update(buf);
         Ok(buf.len())
     }
-    fn flush(&mut self) -> io::Result<()> { Ok(()) }
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
 }
 
 impl SandboxRuntime for KvmMicroVmRuntime {
     fn validate(&self, plan: &LaunchPlan) -> Result<(), RuntimeError> {
-        if plan.tier != RiskTier::Tier2Microvm ||
-            !(128..=8192).contains(&self.config.memory_mib) ||
-            !(1..=8).contains(&self.config.vcpus) || self.config.guest_cid < 3 {
+        if plan.tier != RiskTier::Tier2Microvm
+            || !(128..=8192).contains(&self.config.memory_mib)
+            || !(1..=8).contains(&self.config.vcpus)
+            || self.config.guest_cid < 3
+        {
             return Err(RuntimeError::InvalidMicroVmConfig);
         }
         luna_sys::probe_kvm().map_err(|_| RuntimeError::KvmUnavailable)?;
-        for path in [&self.config.qemu_path, &self.config.kernel_path, &self.config.initrd_path] {
-            let metadata = std::fs::symlink_metadata(path).map_err(|_| RuntimeError::InvalidMicroVmConfig)?;
+        for path in [
+            &self.config.qemu_path,
+            &self.config.kernel_path,
+            &self.config.initrd_path,
+        ] {
+            let metadata =
+                std::fs::symlink_metadata(path).map_err(|_| RuntimeError::InvalidMicroVmConfig)?;
             if !metadata.file_type().is_file() || metadata.file_type().is_symlink() {
                 return Err(RuntimeError::InvalidMicroVmConfig);
             }
         }
-        if sha256_file(&self.config.kernel_path)? != self.config.kernel_sha256 ||
-            sha256_file(&self.config.initrd_path)? != self.config.initrd_sha256 {
+        if sha256_file(&self.config.kernel_path)? != self.config.kernel_sha256
+            || sha256_file(&self.config.initrd_path)? != self.config.initrd_sha256
+        {
             return Err(RuntimeError::ImageDigestMismatch);
         }
         // The VMM process still needs a dedicated host-side Landlock/seccomp profile
@@ -409,14 +543,25 @@ impl SandboxRuntime for KvmMicroVmRuntime {
 }
 
 #[derive(Debug)]
-pub struct RollbackLedger { path: PathBuf, lock_path: PathBuf }
+pub struct RollbackLedger {
+    path: PathBuf,
+    lock_path: PathBuf,
+}
 
 impl RollbackLedger {
     pub fn new(path: PathBuf) -> Result<Self, VerifyError> {
         let parent = path.parent().ok_or(VerifyError::InvalidManifest)?;
-        if !parent.is_absolute() { return Err(VerifyError::InvalidManifest); }
-        let filename = path.file_name().ok_or(VerifyError::InvalidManifest)?.to_string_lossy();
-        Ok(Self { lock_path: parent.join(format!("{filename}.lock")), path })
+        if !parent.is_absolute() {
+            return Err(VerifyError::InvalidManifest);
+        }
+        let filename = path
+            .file_name()
+            .ok_or(VerifyError::InvalidManifest)?
+            .to_string_lossy();
+        Ok(Self {
+            lock_path: parent.join(format!("{filename}.lock")),
+            path,
+        })
     }
 
     pub fn verify_and_advance(
@@ -427,14 +572,21 @@ impl RollbackLedger {
         package: &[u8],
         now: u64,
     ) -> Result<VerifiedManifest, VerifyError> {
-        let lock = OpenOptions::new().read(true).write(true).create(true)
-            .mode(0o600).custom_flags(libc::O_CLOEXEC | libc::O_NOFOLLOW)
-            .open(&self.lock_path).map_err(|e| VerifyError::RollbackStore(e.kind()))?;
+        let lock = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .mode(0o600)
+            .custom_flags(libc::O_CLOEXEC | libc::O_NOFOLLOW)
+            .open(&self.lock_path)
+            .map_err(|e| VerifyError::RollbackStore(e.kind()))?;
         luna_sys::lock_exclusive(&lock).map_err(|e| VerifyError::RollbackStore(e.kind()))?;
         let result = (|| {
             let last = luna_sys::read_version_file(&self.path)
-                .map_err(|e| VerifyError::RollbackStore(e.kind()))?.unwrap_or(0);
-            let verified = verify_signed_metadata(raw_payload, signature, trusted_key, package, last, now)?;
+                .map_err(|e| VerifyError::RollbackStore(e.kind()))?
+                .unwrap_or(0);
+            let verified =
+                verify_signed_metadata(raw_payload, signature, trusted_key, package, last, now)?;
             luna_sys::atomic_write_version(&self.path, verified.metadata_version)
                 .map_err(|e| VerifyError::RollbackStore(e.kind()))?;
             Ok(verified)
@@ -455,16 +607,36 @@ mod tests {
             schema_version: 1,
             app_id: "org.lunaos.example".into(),
             version: "1.0.0".into(),
-            publisher: Publisher { name: "LunaOS Test".into(), key_id: "0123456789abcdef".into() },
+            publisher: Publisher {
+                name: "LunaOS Test".into(),
+                key_id: "0123456789abcdef".into(),
+            },
             package_digest: format!("sha256:{}", "0".repeat(64)),
             entrypoint: vec!["/app/bin/main".into()],
-            sandbox: SandboxSpec { tier: SandboxTier::Standard, profile: "strict-desktop-v1".into(), network_mode: "none".into() },
-            permissions: Permissions {
-                files: vec![], network: vec![], camera:false, microphone:false,
-                screen_capture:false, clipboard_read:false, clipboard_write:false,
-                location:false, notifications:false, removable_devices:false,
+            sandbox: SandboxSpec {
+                tier: SandboxTier::Standard,
+                profile: "strict-desktop-v1".into(),
+                network_mode: "none".into(),
             },
-            resources: ResourceLimits { memory_max_bytes:64*1024*1024, memory_swap_max_bytes:0, pids_max:64, cpu_quota_percent:100, io_weight:100 },
+            permissions: Permissions {
+                files: vec![],
+                network: vec![],
+                camera: false,
+                microphone: false,
+                screen_capture: false,
+                clipboard_read: false,
+                clipboard_write: false,
+                location: false,
+                notifications: false,
+                removable_devices: false,
+            },
+            resources: ResourceLimits {
+                memory_max_bytes: 64 * 1024 * 1024,
+                memory_swap_max_bytes: 0,
+                pids_max: 64,
+                cpu_quota_percent: 100,
+                io_weight: 100,
+            },
         }
     }
 
@@ -472,21 +644,37 @@ mod tests {
     fn metadata_manifest_validation_is_strict() {
         assert!(validate_manifest(&sample_manifest()).is_ok());
         let mut bad = sample_manifest();
-        bad.permissions.network.push(NetworkGrant { protocol:NetworkProtocol::Tcp, host:"example.com".into(), ports:vec![443] });
+        bad.permissions.network.push(NetworkGrant {
+            protocol: NetworkProtocol::Tcp,
+            host: "example.com".into(),
+            ports: vec![443],
+        });
         assert_eq!(validate_manifest(&bad), Err(VerifyError::InvalidManifest));
     }
 
     #[test]
     fn invalid_signature_is_rejected_before_json_parse() {
-        let result = verify_signed_metadata(b"not json", &[0;64], &[0;32], b"package", 0, 1);
-        assert!(matches!(result, Err(VerifyError::InvalidPublicKey) | Err(VerifyError::InvalidSignature)));
+        let result = verify_signed_metadata(b"not json", &[0; 64], &[0; 32], b"package", 0, 1);
+        assert!(matches!(
+            result,
+            Err(VerifyError::InvalidPublicKey) | Err(VerifyError::InvalidSignature)
+        ));
     }
 
     #[test]
     fn metadata_gate_rejects_rollback_and_expiry_without_overflow() {
-        assert_eq!(metadata_gate(u64::MAX, u64::MAX - 1, u64::MAX, 1, true), Ok(()));
-        assert_eq!(metadata_gate(1, u64::MAX, u64::MAX, 1, true), Err(VerifyError::MetadataRollback));
-        assert_eq!(metadata_gate(1, 0, u64::MAX, u64::MAX, true), Err(VerifyError::ExpiredMetadata));
+        assert_eq!(
+            metadata_gate(u64::MAX, u64::MAX - 1, u64::MAX, 1, true),
+            Ok(())
+        );
+        assert_eq!(
+            metadata_gate(1, u64::MAX, u64::MAX, 1, true),
+            Err(VerifyError::MetadataRollback)
+        );
+        assert_eq!(
+            metadata_gate(1, 0, u64::MAX, u64::MAX, true),
+            Err(VerifyError::ExpiredMetadata)
+        );
     }
 }
 
@@ -502,7 +690,9 @@ mod kani_proofs {
         let now: u64 = kani::any();
         let signature_valid: bool = kani::any();
         let invalid = !signature_valid || version == 0 || version <= last || now >= expires;
-        if invalid { assert!(metadata_gate(version, last, expires, now, signature_valid).is_err()); }
+        if invalid {
+            assert!(metadata_gate(version, last, expires, now, signature_valid).is_err());
+        }
         if signature_valid && version > last && now < expires {
             assert!(metadata_gate(version, last, expires, now, signature_valid).is_ok());
         }
