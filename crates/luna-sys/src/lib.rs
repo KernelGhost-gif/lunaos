@@ -988,8 +988,10 @@ mod tests {
         let link = dir.join("escape");
         symlink(&outside, &link).unwrap();
 
-        let opened = open_file_readonly_beneath(&regular).unwrap();
-        assert_eq!(fs::read(opened).unwrap(), b"inside");
+        let mut opened = open_file_readonly_beneath(&regular).unwrap();
+        let mut contents = Vec::new();
+        opened.read_to_end(&mut contents).unwrap();
+        assert_eq!(contents, b"inside");
         assert!(open_file_readonly_beneath(&link).is_err());
 
         let _ = fs::remove_dir_all(&dir);
