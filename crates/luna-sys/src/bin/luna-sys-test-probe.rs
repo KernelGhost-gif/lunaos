@@ -76,9 +76,16 @@ fn run() -> io::Result<i32> {
         }
         "seccomp-tsync" => {
             let ready = Arc::new(AtomicBool::new(false));
+            let go = Arc::new(AtomicBool::new(false));
             let worker_ready = Arc::clone(&ready);
+            let worker_go = Arc::clone(&go);
             let worker = thread::spawn(move || {
-                while !worker_ready.load(Ordering::Acquire) {
+                // NNP is per-thread; both threads must set it before TSYNC succeeds.
+                if luna_sys::set_no_new_privs().is_err() {
+                    return 26;
+                }
+                worker_ready.store(true, Ordering::Release);
+                while !worker_go.load(Ordering::Acquire) {
                     std::hint::spin_loop();
                 }
                 // This syscall must be killed in the pre-existing worker thread
@@ -86,11 +93,14 @@ fn run() -> io::Result<i32> {
                 let _ = UdpSocket::bind("127.0.0.1:0");
                 24
             });
+            while !ready.load(Ordering::Acquire) {
+                std::hint::spin_loop();
+            }
             let program = compile_seccomp(current_arch(), "strict-desktop-v1")
                 .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error))?;
             luna_sys::set_no_new_privs()?;
             luna_sys::install_seccomp(&program)?;
-            ready.store(true, Ordering::Release);
+            go.store(true, Ordering::Release);
             let _ = worker.join();
             Ok(25)
         }
