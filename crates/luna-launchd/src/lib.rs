@@ -186,7 +186,10 @@ impl VerifiedManifest {
 
     /// Consume the signed candidate and require a matching kernel fs-verity
     /// measurement before it can be compiled into a launch plan.
-    pub fn verify_installed_file(self, path: &Path) -> Result<IntegrityVerifiedManifest, VerifyError> {
+    pub fn verify_installed_file(
+        self,
+        path: &Path,
+    ) -> Result<IntegrityVerifiedManifest, VerifyError> {
         verify_fsverity_measurement(path, &self.fsverity_digest)?;
         Ok(IntegrityVerifiedManifest { verified: self })
     }
