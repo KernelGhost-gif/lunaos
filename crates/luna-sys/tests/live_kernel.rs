@@ -10,7 +10,10 @@ fn probe() -> &'static str {
 }
 
 fn temporary_directory() -> std::path::PathBuf {
-    let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+    let nonce = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
     let path = std::env::temp_dir().join(format!("luna-live-{}-{nonce}", std::process::id()));
     fs::create_dir(&path).unwrap();
     path
@@ -30,7 +33,11 @@ fn live_kernel_exposes_required_landlock_abi_and_denies_host_files() {
         .expect("launch Landlock probe");
 
     let _ = fs::remove_dir_all(&directory);
-    assert_eq!(status.code(), Some(0), "Landlock probe did not deny /etc/passwd");
+    assert_eq!(
+        status.code(),
+        Some(0),
+        "Landlock probe did not deny /etc/passwd"
+    );
 }
 
 #[test]
@@ -52,5 +59,9 @@ fn live_kernel_close_range_removes_unapproved_descriptors() {
         .arg("fd-close")
         .status()
         .expect("launch FD scrub probe");
-    assert_eq!(status.code(), Some(0), "unapproved descriptor survived close_range");
+    assert_eq!(
+        status.code(),
+        Some(0),
+        "unapproved descriptor survived close_range"
+    );
 }

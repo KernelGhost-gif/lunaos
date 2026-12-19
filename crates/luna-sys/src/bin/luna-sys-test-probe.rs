@@ -1,7 +1,7 @@
 #![deny(unsafe_code)]
 #![deny(warnings)]
 
-use luna_policyc::{compile_landlock_plan, compile_seccomp, Arch, FsAccess};
+use luna_policyc::{Arch, FsAccess, compile_landlock_plan, compile_seccomp};
 use std::env;
 use std::fs::{self, File};
 use std::io;
@@ -11,28 +11,51 @@ use std::path::PathBuf;
 
 fn current_arch() -> Arch {
     #[cfg(target_arch = "x86_64")]
-    { Arch::X86_64 }
+    {
+        Arch::X86_64
+    }
     #[cfg(target_arch = "aarch64")]
-    { Arch::Aarch64 }
+    {
+        Arch::Aarch64
+    }
     #[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))]
-    { panic!("unsupported live-probe architecture") }
+    {
+        panic!("unsupported live-probe architecture")
+    }
 }
 
 fn run() -> io::Result<i32> {
     let mut args = env::args_os().skip(1);
-    let mode = args.next().ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "missing probe mode"))?;
+    let mode = args
+        .next()
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "missing probe mode"))?;
     match mode.to_string_lossy().as_ref() {
         "landlock-deny" => {
-            let allowed_dir = PathBuf::from(args.next().ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "missing allowed directory"))?);
-            let safe_file = PathBuf::from(args.next().ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "missing safe file"))?);
-            let plan = compile_landlock_plan(&[(allowed_dir.to_string_lossy().into_owned(), FsAccess::READ_ONLY)])
-                .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error))?;
+            let allowed_dir = PathBuf::from(args.next().ok_or_else(|| {
+                io::Error::new(io::ErrorKind::InvalidInput, "missing allowed directory")
+            })?);
+            let safe_file =
+                PathBuf::from(args.next().ok_or_else(|| {
+                    io::Error::new(io::ErrorKind::InvalidInput, "missing safe file")
+                })?);
+            let plan = compile_landlock_plan(&[(
+                allowed_dir.to_string_lossy().into_owned(),
+                FsAccess::READ_ONLY,
+            )])
+            .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error))?;
             luna_sys::apply_landlock_plan(&plan)?;
             if fs::read(&safe_file).is_err() {
-                return Err(io::Error::new(io::ErrorKind::PermissionDenied, "Landlock denied an explicitly granted file"));
+                return Err(io::Error::new(
+                    io::ErrorKind::PermissionDenied,
+                    "Landlock denied an explicitly granted file",
+                ));
             }
             match File::open("/etc/passwd") {
-                Err(error) if matches!(error.raw_os_error(), Some(libc::EACCES) | Some(libc::EPERM)) => Ok(0),
+                Err(error)
+                    if matches!(error.raw_os_error(), Some(libc::EACCES) | Some(libc::EPERM)) =>
+                {
+                    Ok(0)
+                }
                 Err(error) => Err(error),
                 Ok(_) => Ok(20),
             }
@@ -56,7 +79,10 @@ fn run() -> io::Result<i32> {
                 Ok(0)
             }
         }
-        _ => Err(io::Error::new(io::ErrorKind::InvalidInput, "unknown probe mode")),
+        _ => Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "unknown probe mode",
+        )),
     }
 }
 
