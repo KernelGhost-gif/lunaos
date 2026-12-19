@@ -789,8 +789,13 @@ mod tests {
     #[test]
     fn cil_has_unique_domain_and_mcs_contexts() {
         let p = generate_selinux_cil("org.lunaos.editor", 11, 12).unwrap();
-        assert!(p.module.contains("luna_app_org_lunaos_editor_t"));
+        let expected_id = cil_identifier("org.lunaos.editor").unwrap();
+        assert!(p.module.contains(&format!("luna_app_{expected_id}_t")));
         assert!(p.process_context.ends_with(":s0:c11,c12"));
+        let dash = generate_selinux_cil("org.foo-bar", 21, 22).unwrap();
+        let underscore = generate_selinux_cil("org.foo_bar", 21, 22).unwrap();
+        assert_ne!(dash.module, underscore.module);
+        assert_ne!(dash.process_context, underscore.process_context);
         assert_ne!(
             p.process_context,
             generate_selinux_cil("org.lunaos.editor", 13, 14)
