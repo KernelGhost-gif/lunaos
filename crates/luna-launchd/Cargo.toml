@@ -6,8 +6,8 @@ license.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+libc.workspace = true
 luna-policyc = { path = "../luna-policyc" }
-luna-portald = { path = "../luna-portald" }
 luna-egressd = { path = "../luna-egressd" }
 luna-sys = { path = "../luna-sys" }
 serde.workspace = true
