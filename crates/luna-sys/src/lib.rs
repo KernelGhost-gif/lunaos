@@ -245,6 +245,22 @@ fn close_range(first: u32, last: u32) -> io::Result<()> {
     Ok(())
 }
 
+pub fn descriptor_is_open(fd: RawFd) -> io::Result<bool> {
+    if fd < 0 {
+        return Err(io::Error::new(io::ErrorKind::InvalidInput, "descriptor must be non-negative"));
+    }
+    // SAFETY: F_GETFD reads descriptor flags and does not dereference user pointers.
+    let result = unsafe { libc::fcntl(fd, libc::F_GETFD) };
+    if result >= 0 {
+        return Ok(true);
+    }
+    let error = last_errno();
+    if error.raw_os_error() == Some(libc::EBADF) {
+        return Ok(false);
+    }
+    Err(error)
+}
+
 pub fn close_range_except(keep: &[RawFd]) -> io::Result<()> {
     let mut descriptors = keep
         .iter()
