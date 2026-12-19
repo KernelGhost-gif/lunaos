@@ -377,8 +377,8 @@ pub fn verify_signed_metadata(
 }
 
 pub fn verify_fsverity_measurement(path: &Path, expected: &[u8; 32]) -> Result<(), VerifyError> {
-    let file = luna_sys::open_file_readonly_beneath(path)
-        .map_err(|_| VerifyError::FsVerityUnavailable)?;
+    let file =
+        luna_sys::open_file_readonly_beneath(path).map_err(|_| VerifyError::FsVerityUnavailable)?;
     let measured =
         luna_sys::measure_fsverity_sha256(&file).map_err(|_| VerifyError::FsVerityUnavailable)?;
     if &measured != expected {
@@ -621,16 +621,15 @@ impl RollbackLedger {
             let last = luna_sys::read_version_file(&self.path)
                 .map_err(|e| VerifyError::RollbackStore(e.kind()))?
                 .unwrap_or(0);
-            let verified =
-                verify_signed_metadata(
-                    raw_payload,
-                    signature,
-                    trusted_key,
-                    expected_key_id,
-                    package,
-                    last,
-                    now,
-                )?;
+            let verified = verify_signed_metadata(
+                raw_payload,
+                signature,
+                trusted_key,
+                expected_key_id,
+                package,
+                last,
+                now,
+            )?;
             let integrity_verified = verified.verify_installed_file(installed_package_path)?;
             luna_sys::atomic_write_version(&self.path, integrity_verified.metadata_version())
                 .map_err(|e| VerifyError::RollbackStore(e.kind()))?;
@@ -744,15 +743,18 @@ mod tests {
             ),
             Err(VerifyError::PublisherKeyIdMismatch)
         );
-        assert!(verify_signed_metadata(
-            &raw,
-            &signature.to_bytes(),
-            &public_key,
-            "0123456789abcdef",
-            package,
-            0,
-            2,
-        ).is_ok());
+        assert!(
+            verify_signed_metadata(
+                &raw,
+                &signature.to_bytes(),
+                &public_key,
+                "0123456789abcdef",
+                package,
+                0,
+                2,
+            )
+            .is_ok()
+        );
     }
 
     #[test]

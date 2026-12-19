@@ -396,7 +396,9 @@ pub fn open_file_readonly_beneath(path: &Path) -> io::Result<File> {
         .to_str()
         .and_then(|value| value.strip_prefix('/'))
         .filter(|value| !value.is_empty())
-        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "path must be absolute UTF-8"))?;
+        .ok_or_else(|| {
+            io::Error::new(io::ErrorKind::InvalidInput, "path must be absolute UTF-8")
+        })?;
     let relative = CString::new(relative.as_bytes())
         .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "NUL in path"))?;
     // SAFETY: open() receives a static NUL-terminated root path and scalar flags.
@@ -419,7 +421,11 @@ pub fn open_file_readonly_beneath(path: &Path) -> io::Result<File> {
             std::mem::size_of::<OpenHow>(),
         )
     };
-    let error = if result == -1 { Some(last_errno()) } else { None };
+    let error = if result == -1 {
+        Some(last_errno())
+    } else {
+        None
+    };
     close_fd(root_fd);
     if let Some(error) = error {
         return Err(error);
@@ -429,7 +435,10 @@ pub fn open_file_readonly_beneath(path: &Path) -> io::Result<File> {
     // SAFETY: openat2 returned a newly owned read-only descriptor on success.
     let file = unsafe { File::from_raw_fd(raw) };
     if !file.metadata()?.is_file() {
-        return Err(io::Error::new(io::ErrorKind::InvalidInput, "verified package path is not a regular file"));
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "verified package path is not a regular file",
+        ));
     }
     Ok(file)
 }
@@ -906,7 +915,8 @@ mod tests {
         use std::os::unix::fs::symlink;
 
         let dir = std::env::temp_dir().join(format!("luna-openat2-{}", std::process::id()));
-        let outside = std::env::temp_dir().join(format!("luna-openat2-outside-{}", std::process::id()));
+        let outside =
+            std::env::temp_dir().join(format!("luna-openat2-outside-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         let _ = fs::remove_file(&outside);
         fs::create_dir_all(&dir).unwrap();
