@@ -142,6 +142,10 @@ fn ipv6_is_public(ip: Ipv6Addr) -> bool {
     if octets[..4] == [0x20, 0x01, 0x0d, 0xb8] {
         return false;
     }
+    // RFC 9637 expands the IPv6 documentation range to 3fff::/20.
+    if octets[0] == 0x3f && octets[1] == 0xff && (octets[2] & 0xf0) == 0 {
+        return false;
+    }
     true
 }
 
