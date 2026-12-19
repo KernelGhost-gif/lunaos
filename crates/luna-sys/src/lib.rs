@@ -1160,7 +1160,9 @@ mod tests {
             fs::read_to_string(cgroup.path().join("io.weight")).unwrap(),
             "default 250"
         );
-        cgroup.remove().unwrap();
+        // Real cgroupfs directories hold virtual files and are removed with rmdir,
+        // while this unit test uses a regular temp directory containing mock files.
+        fs::remove_dir_all(cgroup.path()).unwrap();
 
         fs::write(dir.join("cgroup.controllers"), "cpu memory pids\n").unwrap();
         assert!(CgroupV2::create(&dir, "app-missing-io", &profile).is_err());
