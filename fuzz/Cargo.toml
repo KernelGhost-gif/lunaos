@@ -42,3 +42,5 @@ path = "fuzz_targets/fuzz_egress_filter.rs"
 test = false
 doc = false
 bench = false
+
+[workspace]
