@@ -620,8 +620,7 @@ impl RollbackLedger {
             .custom_flags(libc::O_CLOEXEC | libc::O_NOFOLLOW)
             .open(&self.lock_path)
             .map_err(|e| VerifyError::RollbackStore(e.kind()))?;
-        luna_sys::lock_exclusive(&lock)
-            .map_err(|e| VerifyError::RollbackStore(e.kind()))?;
+        luna_sys::lock_exclusive(&lock).map_err(|e| VerifyError::RollbackStore(e.kind()))?;
         let result = (|| {
             let last = luna_sys::read_version_file(&self.path)
                 .map_err(|e| VerifyError::RollbackStore(e.kind()))?
@@ -637,11 +636,8 @@ impl RollbackLedger {
             )?;
             let integrity_verified =
                 verified.verify_installed_file(request.installed_package_path)?;
-            luna_sys::atomic_write_version(
-                &self.path,
-                integrity_verified.metadata_version(),
-            )
-            .map_err(|e| VerifyError::RollbackStore(e.kind()))?;
+            luna_sys::atomic_write_version(&self.path, integrity_verified.metadata_version())
+                .map_err(|e| VerifyError::RollbackStore(e.kind()))?;
             Ok(integrity_verified)
         })();
         if let Err(error) = luna_sys::unlock(&lock) {
