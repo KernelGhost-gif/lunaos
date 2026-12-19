@@ -8,8 +8,8 @@ use std::io;
 use std::net::UdpSocket;
 use std::os::fd::AsRawFd;
 use std::os::unix::process::CommandExt;
-use std::process::Command;
 use std::path::PathBuf;
+use std::process::Command;
 
 fn current_arch() -> Arch {
     #[cfg(target_arch = "x86_64")]
@@ -101,7 +101,10 @@ fn run() -> io::Result<i32> {
             luna_sys::apply_landlock_plan(&landlock)?;
             luna_sys::close_range_except(&[])?;
             luna_sys::install_seccomp(&seccomp)?;
-            Err(Command::new(executable).args(command_args).env_clear().exec())
+            Err(Command::new(executable)
+                .args(command_args)
+                .env_clear()
+                .exec())
         }
         _ => Err(io::Error::new(
             io::ErrorKind::InvalidInput,
