@@ -757,7 +757,7 @@ pub fn atomic_write_version(path: &Path, version: u64) -> io::Result<()> {
         .mode(0o600)
         .custom_flags(libc::O_CLOEXEC | libc::O_NOFOLLOW)
         .open(&temp)?;
-    write!(file, "{version}\n")?;
+    writeln!(file, "{version}")?;
     file.sync_all()?;
     drop(file);
     fs::rename(&temp, path)?;
