@@ -23,8 +23,8 @@ const PROT_WRITE_EXEC: u32 = 0x6;
 
 // Namespace, ptrace and process-control flags forbidden in clone().
 const CLONE_FORBIDDEN_FLAGS: u32 =
-    0x0000_2000 | 0x0002_0000 | 0x0200_0000 | 0x0400_0000 |
-    0x0800_0000 | 0x1000_0000 | 0x2000_0000 | 0x4000_0000;
+    0x0000_0080 | 0x0000_2000 | 0x0002_0000 | 0x0080_0000 | 0x0200_0000 |
+    0x0400_0000 | 0x0800_0000 | 0x1000_0000 | 0x2000_0000 | 0x4000_0000;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Arch {
@@ -159,11 +159,11 @@ pub fn hard_banned_syscalls(arch: Arch) -> &'static [u32] {
     match arch {
         Arch::X86_64 => &[
             101, 165, 246, 248, 249, 250, 272, 298, 303, 304, 308, 310, 311,
-            320, 321, 323, 425, 428, 429, 430, 431, 432, 435, 437, 438,
+            320, 321, 323, 425, 426, 427, 428, 429, 430, 431, 432, 435, 437, 438, 440,
         ],
         Arch::Aarch64 => &[
             40, 92, 97, 104, 117, 217, 218, 219, 241, 264, 265, 268, 270,
-            271, 280, 282, 294, 425, 428, 429, 430, 431, 432, 435, 437, 438,
+            271, 280, 282, 294, 425, 426, 427, 428, 429, 430, 431, 432, 435, 437, 438, 440,
         ],
     }
 }
@@ -394,7 +394,7 @@ pub struct CgroupProfile {
 }
 
 pub fn compile_cgroup_profile(pids_max: u32, memory_max: u64, cpu_percent: u32) -> Result<CgroupProfile, PolicyError> {
-    if !(2..=65_536).contains(&pids_max) || memory_max < 16 * 1024 * 1024 || !(1..=100).contains(&cpu_percent) {
+    if !(2..=65_536).contains(&pids_max) || memory_max < 16 * 1024 * 1024 || !(1..=1000).contains(&cpu_percent) {
         return Err(PolicyError::InvalidResourceLimits);
     }
     let period = 100_000_u64;
