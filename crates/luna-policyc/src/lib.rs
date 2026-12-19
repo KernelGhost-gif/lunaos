@@ -492,12 +492,14 @@ pub fn path_is_strictly_beneath(parent: &str, child: &str) -> bool {
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct FsAccess(pub u64);
+pub struct FsAccess(u64);
 impl FsAccess {
+    pub const fn bits(self) -> u64 {
+        self.0
+    }
     pub const READ_ONLY: Self = Self((1 << 0) | (1 << 2) | (1 << 3));
     pub const READ_WRITE: Self = Self(
-        (1 << 0)
-            | (1 << 2)
+        (1 << 2)
             | (1 << 3)
             | (1 << 1)
             | (1 << 4)
@@ -514,16 +516,40 @@ impl FsAccess {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct LandlockPathRule {
-    pub path: NormalizedPath,
-    pub access: FsAccess,
+    path: NormalizedPath,
+    access: FsAccess,
+}
+
+impl LandlockPathRule {
+    pub fn path(&self) -> &NormalizedPath {
+        &self.path
+    }
+    pub fn access(&self) -> FsAccess {
+        self.access
+    }
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct LandlockPlan {
-    pub minimum_abi: u32,
-    pub handled_fs_access: u64,
-    pub handled_net_access: u64,
-    pub rules: Vec<LandlockPathRule>,
+    minimum_abi: u32,
+    handled_fs_access: u64,
+    handled_net_access: u64,
+    rules: Vec<LandlockPathRule>,
+}
+
+impl LandlockPlan {
+    pub fn minimum_abi(&self) -> u32 {
+        self.minimum_abi
+    }
+    pub fn handled_fs_access(&self) -> u64 {
+        self.handled_fs_access
+    }
+    pub fn handled_net_access(&self) -> u64 {
+        self.handled_net_access
+    }
+    pub fn rules(&self) -> &[LandlockPathRule] {
+        &self.rules
+    }
 }
 
 pub fn compile_landlock_plan(rules: &[(String, FsAccess)]) -> Result<LandlockPlan, PolicyError> {
@@ -554,11 +580,19 @@ pub fn compile_landlock_plan(rules: &[(String, FsAccess)]) -> Result<LandlockPla
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CgroupProfile {
-    pub pids_max: u32,
-    pub memory_max: u64,
-    pub memory_swap_max: u64,
-    pub cpu_quota_us: u64,
-    pub cpu_period_us: u64,
+    pids_max: u32,
+    memory_max: u64,
+    memory_swap_max: u64,
+    cpu_quota_us: u64,
+    cpu_period_us: u64,
+}
+
+impl CgroupProfile {
+    pub fn pids_max(&self) -> u32 { self.pids_max }
+    pub fn memory_max(&self) -> u64 { self.memory_max }
+    pub fn memory_swap_max(&self) -> u64 { self.memory_swap_max }
+    pub fn cpu_quota_us(&self) -> u64 { self.cpu_quota_us }
+    pub fn cpu_period_us(&self) -> u64 { self.cpu_period_us }
 }
 
 pub fn compile_cgroup_profile(
