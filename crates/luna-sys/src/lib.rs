@@ -615,9 +615,7 @@ fn close_received_rights(control: &ControlBuffer, control_len: usize) {
         // SAFETY: offset and header_size are bounded by the recvmsg control buffer;
         // read_unaligned avoids depending on ancillary-message alignment.
         let header = unsafe {
-            std::ptr::read_unaligned(
-                control.0.as_ptr().add(offset).cast::<libc::cmsghdr>()
-            )
+            std::ptr::read_unaligned(control.0.as_ptr().add(offset).cast::<libc::cmsghdr>())
         };
         let message_len = header.cmsg_len;
         if message_len < header_size || message_len > bound - offset {
@@ -631,9 +629,7 @@ fn close_received_rights(control: &ControlBuffer, control_len: usize) {
                 // SAFETY: cursor points to a complete RawFd payload inside the validated
                 // SCM_RIGHTS cmsg_len range reported by the kernel.
                 let fd = unsafe {
-                    std::ptr::read_unaligned(
-                        control.0.as_ptr().add(cursor).cast::<RawFd>()
-                    )
+                    std::ptr::read_unaligned(control.0.as_ptr().add(cursor).cast::<RawFd>())
                 };
                 close_fd(fd);
                 cursor = cursor.saturating_add(std::mem::size_of::<RawFd>());
@@ -665,9 +661,7 @@ pub fn receive_one_fd(socket_fd: RawFd) -> io::Result<OwnedFd> {
     if received == -1 {
         return Err(last_errno());
     }
-    if received != 1
-        || message.msg_flags & (libc::MSG_CTRUNC | libc::MSG_TRUNC) != 0
-    {
+    if received != 1 || message.msg_flags & (libc::MSG_CTRUNC | libc::MSG_TRUNC) != 0 {
         close_received_rights(&control, message.msg_controllen);
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
@@ -684,9 +678,7 @@ pub fn receive_one_fd(socket_fd: RawFd) -> io::Result<OwnedFd> {
         ));
     }
     // SAFETY: recvmsg returned the exact control-buffer size for one FD and the buffer is aligned.
-    let header = unsafe {
-        std::ptr::read_unaligned(control.0.as_ptr().cast::<libc::cmsghdr>())
-    };
+    let header = unsafe { std::ptr::read_unaligned(control.0.as_ptr().cast::<libc::cmsghdr>()) };
     if header.cmsg_level != libc::SOL_SOCKET
         || header.cmsg_type != libc::SCM_RIGHTS
         || header.cmsg_len != header_len + std::mem::size_of::<RawFd>()
@@ -699,7 +691,13 @@ pub fn receive_one_fd(socket_fd: RawFd) -> io::Result<OwnedFd> {
     }
     // SAFETY: the header validated the exact one-FD payload length inside the aligned control buffer.
     let raw_fd = unsafe {
-        std::ptr::read_unaligned(control.0.as_ptr().add(cmsg_align(header_len)).cast::<RawFd>())
+        std::ptr::read_unaligned(
+            control
+                .0
+                .as_ptr()
+                .add(cmsg_align(header_len))
+                .cast::<RawFd>(),
+        )
     };
     if raw_fd < 0 {
         close_received_rights(&control, message.msg_controllen);
@@ -885,7 +883,11 @@ mod tests {
             (*header).cmsg_len = cmsg_len;
             (*header).cmsg_level = libc::SOL_SOCKET;
             (*header).cmsg_type = libc::SCM_RIGHTS;
-            let data = control.0.as_mut_ptr().add(cmsg_align(header_len)).cast::<RawFd>();
+            let data = control
+                .0
+                .as_mut_ptr()
+                .add(cmsg_align(header_len))
+                .cast::<RawFd>();
             std::ptr::write(data, first.as_raw_fd());
             std::ptr::write(data.add(1), second.as_raw_fd());
         }
