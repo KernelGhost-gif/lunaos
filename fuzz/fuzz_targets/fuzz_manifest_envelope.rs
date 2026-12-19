@@ -13,7 +13,7 @@ fuzz_target!(|data: &[u8]| {
     let split = tail.len() / 2;
     let raw_payload = &tail[..split];
     let package = &tail[split..];
-    let result = verify_signed_metadata(raw_payload, signature, &public_key, package, 0, 1);
+    let result = verify_signed_metadata(raw_payload, signature, &public_key, "fuzz-trusted-key-0001", package, 0, 1);
     if let Ok(verified) = result {
         let expected: [u8; 32] = Sha256::digest(raw_payload).into();
         assert_eq!(verified.raw_payload_sha256(), &expected);
