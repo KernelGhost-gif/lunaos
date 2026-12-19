@@ -10,6 +10,9 @@ use std::os::fd::AsRawFd;
 use std::os::unix::process::CommandExt;
 use std::path::PathBuf;
 use std::process::Command;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+use std::thread;
 
 fn current_arch() -> Arch {
     #[cfg(target_arch = "x86_64")]
@@ -70,6 +73,26 @@ fn run() -> io::Result<i32> {
             // socket(2) is absent from the allow-list and must terminate this process with SIGSYS.
             let _socket = UdpSocket::bind("127.0.0.1:0")?;
             Ok(21)
+        }
+        "seccomp-tsync" => {
+            let ready = Arc::new(AtomicBool::new(false));
+            let worker_ready = Arc::clone(&ready);
+            let worker = thread::spawn(move || {
+                while !worker_ready.load(Ordering::Acquire) {
+                    std::hint::spin_loop();
+                }
+                // This syscall must be killed in the pre-existing worker thread
+                // after TSYNC installs the filter across the complete thread group.
+                let _ = UdpSocket::bind("127.0.0.1:0");
+                24
+            });
+            let program = compile_seccomp(current_arch(), "strict-desktop-v1")
+                .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error))?;
+            luna_sys::set_no_new_privs()?;
+            luna_sys::install_seccomp(&program)?;
+            ready.store(true, Ordering::Release);
+            let _ = worker.join();
+            Ok(25)
         }
         "fd-close" => {
             let file = File::open("/dev/null")?;
