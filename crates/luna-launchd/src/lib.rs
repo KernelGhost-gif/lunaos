@@ -372,10 +372,7 @@ pub fn verify_signed_metadata(
 }
 
 pub fn verify_fsverity_measurement(path: &Path, expected: &[u8; 32]) -> Result<(), VerifyError> {
-    let file = OpenOptions::new()
-        .read(true)
-        .custom_flags(libc::O_CLOEXEC | libc::O_NOFOLLOW)
-        .open(path)
+    let file = luna_sys::open_file_readonly_beneath(path)
         .map_err(|_| VerifyError::FsVerityUnavailable)?;
     let measured =
         luna_sys::measure_fsverity_sha256(&file).map_err(|_| VerifyError::FsVerityUnavailable)?;
