@@ -17,6 +17,7 @@ use std::path::{Path, PathBuf};
 
 const SECCOMP_SET_MODE_FILTER: libc::c_uint = 1;
 const LANDLOCK_CREATE_RULESET_VERSION: libc::c_uint = 1;
+const SO_PEERPIDFD: libc::c_int = 77;
 const LANDLOCK_RULE_PATH_BENEATH: libc::c_uint = 1;
 const LANDLOCK_CREATE_RULESET_SYSCALL: libc::c_long = 444;
 const LANDLOCK_ADD_RULE_SYSCALL: libc::c_long = 445;
@@ -575,6 +576,66 @@ pub fn pidfd_open(pid: libc::pid_t) -> io::Result<OwnedFd> {
     Ok(unsafe { OwnedFd::from_raw_fd(raw) })
 }
 
+#[derive(Debug)]
+pub struct PeerProcess {
+    pub credentials: PeerCredentials,
+    pidfd: OwnedFd,
+}
+
+impl PeerProcess {
+    pub fn pidfd(&self) -> RawFd {
+        self.pidfd.as_raw_fd()
+    }
+}
+
+/// Obtain both SO_PEERCRED and the kernel-pinned SO_PEERPIDFD for the same
+/// connected Unix socket. No PID-only fallback is permitted: ENOPROTOOPT,
+/// ENODATA, or any malformed result must prevent portal authorization.
+pub fn peer_process(socket_fd: RawFd) -> io::Result<PeerProcess> {
+    let credentials = peer_credentials(socket_fd)?;
+    let mut raw_pidfd: RawFd = -1;
+    let mut length = std::mem::size_of::<RawFd>() as libc::socklen_t;
+    // SAFETY: raw_pidfd and length are valid output buffers of exactly sizeof(int).
+    // SO_PEERPIDFD creates one pidfd for the peer bound to this socket.
+    let result = unsafe {
+        libc::getsockopt(
+            socket_fd,
+            libc::SOL_SOCKET,
+            SO_PEERPIDFD,
+            &mut raw_pidfd as *mut RawFd as *mut libc::c_void,
+            &mut length,
+        )
+    };
+    if result == -1 {
+        return Err(last_errno());
+    }
+    if length as usize != std::mem::size_of::<RawFd>() || raw_pidfd < 0 {
+        if raw_pidfd >= 0 {
+            close_fd(raw_pidfd);
+        }
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "SO_PEERPIDFD returned an invalid descriptor result",
+        ));
+    }
+    // SAFETY: successful SO_PEERPIDFD returned one newly allocated descriptor.
+    let pidfd = unsafe { OwnedFd::from_raw_fd(raw_pidfd) };
+    // Require close-on-exec even if the kernel's pidfd installation flags differ.
+    // SAFETY: F_GETFD reads descriptor flags and does not dereference user pointers.
+    let flags = unsafe { libc::fcntl(pidfd.as_raw_fd(), libc::F_GETFD) };
+    if flags == -1 {
+        return Err(last_errno());
+    }
+    if flags & libc::FD_CLOEXEC == 0 {
+        // SAFETY: F_SETFD writes only the close-on-exec descriptor flag.
+        let changed = unsafe { libc::fcntl(pidfd.as_raw_fd(), libc::F_SETFD, flags | libc::FD_CLOEXEC) };
+        if changed == -1 {
+            return Err(last_errno());
+        }
+    }
+    Ok(PeerProcess { credentials, pidfd })
+}
+
 pub fn peer_credentials(socket_fd: RawFd) -> io::Result<PeerCredentials> {
     let mut credentials = libc::ucred {
         pid: 0,
@@ -932,6 +993,19 @@ mod tests {
 
         let _ = fs::remove_dir_all(&dir);
         let _ = fs::remove_file(&outside);
+    }
+
+    #[test]
+    fn peer_process_uses_kernel_pinned_pidfd_and_cloexec() {
+        use std::os::unix::net::UnixStream;
+
+        let (_server, client) = UnixStream::pair().unwrap();
+        let peer = peer_process(client.as_raw_fd()).expect("SO_PEERPIDFD must be available");
+        assert_eq!(peer.credentials.pid, std::process::id() as libc::pid_t);
+        assert!(descriptor_is_open(peer.pidfd()).unwrap());
+        // SAFETY: F_GETFD reads descriptor flags for the owned pidfd.
+        let flags = unsafe { libc::fcntl(peer.pidfd(), libc::F_GETFD) };
+        assert_ne!(flags & libc::FD_CLOEXEC, 0);
     }
 
     #[test]
