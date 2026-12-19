@@ -21,11 +21,12 @@ jobs:
       - name: Fetch source using SHA-256 Git object format
         env:
           REF: ${{ github.ref }}
+          EVENT_SHA: ${{ github.sha }}
         run: |
           git init --object-format=sha256 --initial-branch=ci
           git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
-          git fetch --no-tags --depth=1 origin "$REF"
-          git checkout --detach FETCH_HEAD
+          git fetch --no-tags origin "$REF"
+          git checkout --detach "$EVENT_SHA"
 
       - name: Install Rust toolchain and GCC
         run: |
