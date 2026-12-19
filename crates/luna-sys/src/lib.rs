@@ -82,12 +82,12 @@ impl CgroupV2 {
         let path = root.join(name);
         fs::create_dir(&path)?;
         let writes = [
-            ("memory.max", profile.memory_max.to_string()),
-            ("memory.swap.max", profile.memory_swap_max.to_string()),
-            ("pids.max", profile.pids_max.to_string()),
+            ("memory.max", profile.memory_max().to_string()),
+            ("memory.swap.max", profile.memory_swap_max().to_string()),
+            ("pids.max", profile.pids_max().to_string()),
             (
                 "cpu.max",
-                format!("{} {}", profile.cpu_quota_us, profile.cpu_period_us),
+                format!("{} {}", profile.cpu_quota_us(), profile.cpu_period_us()),
             ),
         ];
         for (file, value) in writes {
@@ -454,8 +454,8 @@ pub fn apply_landlock_plan(plan: &LandlockPlan) -> io::Result<()> {
     }
     set_no_new_privs()?;
     let attr = LandlockRulesetAttr {
-        handled_access_fs: plan.handled_fs_access,
-        handled_access_net: plan.handled_net_access,
+        handled_access_fs: plan.handled_fs_access(),
+        handled_access_net: plan.handled_net_access(),
     };
     // SAFETY: attr is a valid Landlock ruleset attribute and the size matches its ABI layout.
     let ruleset = unsafe {
@@ -471,8 +471,8 @@ pub fn apply_landlock_plan(plan: &LandlockPlan) -> io::Result<()> {
     }
     let ruleset_fd = ruleset as RawFd;
 
-    for rule in &plan.rules {
-        let path_fd = match open_path_beneath_root(rule.path.as_str()) {
+    for rule in plan.rules() {
+        let path_fd = match open_path_beneath_root(rule.path().as_str()) {
             Ok(fd) => fd,
             Err(error) => {
                 close_fd(ruleset_fd);
@@ -480,7 +480,7 @@ pub fn apply_landlock_plan(plan: &LandlockPlan) -> io::Result<()> {
             }
         };
         let beneath = LandlockPathBeneathAttr {
-            allowed_access: rule.access.0,
+            allowed_access: rule.access().bits(),
             parent_fd: path_fd.as_raw_fd(),
             _padding: 0,
         };
