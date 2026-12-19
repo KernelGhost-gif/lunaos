@@ -204,6 +204,11 @@ fn validate_manifest(manifest: &Manifest) -> Result<(), VerifyError> {
         return Err(VerifyError::InvalidManifest);
     }
     for file in &manifest.permissions.files {
+        // Write-only grants require a distinct, audited Landlock directory/file
+        // model. Reject them rather than accidentally widening them to read-write.
+        if file.access == FileAccess::Write {
+            return Err(VerifyError::InvalidManifest);
+        }
         luna_policyc::normalize_absolute_path(&file.path).map_err(VerifyError::Policy)?;
         if !luna_policyc::path_is_strictly_beneath("/run/luna/portals", &file.path) {
             return Err(VerifyError::InvalidManifest);
@@ -289,7 +294,8 @@ pub fn compile_launch_plan(
     for grant in &manifest.permissions.files {
         path_rules.push((grant.path.clone(), match grant.access {
             FileAccess::Read => FsAccess::READ_ONLY,
-            FileAccess::Write | FileAccess::ReadWrite => FsAccess::READ_WRITE,
+            FileAccess::Write => return Err(VerifyError::InvalidManifest),
+            FileAccess::ReadWrite => FsAccess::READ_WRITE,
         }));
     }
     let landlock = compile_landlock_plan(&path_rules).map_err(VerifyError::Policy)?;
