@@ -489,7 +489,10 @@ pub fn apply_landlock_plan(plan: &LandlockPlan) -> io::Result<()> {
         || plan.handled_net_access() & required_net_access != required_net_access
         || plan.handled_fs_access() & !required_fs_access != 0
         || plan.handled_net_access() & !required_net_access != 0
-        || plan.rules().iter().any(|rule| rule.access().bits() & !plan.handled_fs_access() != 0)
+        || plan
+            .rules()
+            .iter()
+            .any(|rule| rule.access().bits() & !plan.handled_fs_access() != 0)
     {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,

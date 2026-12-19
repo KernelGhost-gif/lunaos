@@ -589,11 +589,21 @@ pub struct CgroupProfile {
 }
 
 impl CgroupProfile {
-    pub fn pids_max(&self) -> u32 { self.pids_max }
-    pub fn memory_max(&self) -> u64 { self.memory_max }
-    pub fn memory_swap_max(&self) -> u64 { self.memory_swap_max }
-    pub fn cpu_quota_us(&self) -> u64 { self.cpu_quota_us }
-    pub fn cpu_period_us(&self) -> u64 { self.cpu_period_us }
+    pub fn pids_max(&self) -> u32 {
+        self.pids_max
+    }
+    pub fn memory_max(&self) -> u64 {
+        self.memory_max
+    }
+    pub fn memory_swap_max(&self) -> u64 {
+        self.memory_swap_max
+    }
+    pub fn cpu_quota_us(&self) -> u64 {
+        self.cpu_quota_us
+    }
+    pub fn cpu_period_us(&self) -> u64 {
+        self.cpu_period_us
+    }
 }
 
 pub fn compile_cgroup_profile(
