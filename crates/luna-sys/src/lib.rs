@@ -597,6 +597,56 @@ pub fn send_fd(socket_fd: RawFd, sent_fd: RawFd) -> io::Result<()> {
     Ok(())
 }
 
+fn cmsg_align(length: usize) -> usize {
+    let alignment = std::mem::size_of::<usize>();
+    (length + alignment - 1) & !(alignment - 1)
+}
+
+/// Close every descriptor installed by recvmsg when rejecting malformed or
+/// oversized ancillary data. SCM_RIGHTS duplicates FDs into this process
+/// before userspace validates the message, so returning early leaks them.
+fn close_received_rights(control: &ControlBuffer, control_len: usize) {
+    let header_size = std::mem::size_of::<libc::cmsghdr>();
+    let aligned_header_size = cmsg_align(header_size);
+    let mut offset = 0_usize;
+    let bound = control_len.min(control.0.len());
+
+    while offset.saturating_add(header_size) <= bound {
+        // SAFETY: offset and header_size are bounded by the recvmsg control buffer;
+        // read_unaligned avoids depending on ancillary-message alignment.
+        let header = unsafe {
+            std::ptr::read_unaligned(
+                control.0.as_ptr().add(offset).cast::<libc::cmsghdr>()
+            )
+        };
+        let message_len = header.cmsg_len;
+        if message_len < header_size || message_len > bound - offset {
+            break;
+        }
+        if header.cmsg_level == libc::SOL_SOCKET && header.cmsg_type == libc::SCM_RIGHTS {
+            let data_start = offset.saturating_add(aligned_header_size);
+            let data_end = offset.saturating_add(message_len);
+            let mut cursor = data_start;
+            while cursor.saturating_add(std::mem::size_of::<RawFd>()) <= data_end {
+                // SAFETY: cursor points to a complete RawFd payload inside the validated
+                // SCM_RIGHTS cmsg_len range reported by the kernel.
+                let fd = unsafe {
+                    std::ptr::read_unaligned(
+                        control.0.as_ptr().add(cursor).cast::<RawFd>()
+                    )
+                };
+                close_fd(fd);
+                cursor = cursor.saturating_add(std::mem::size_of::<RawFd>());
+            }
+        }
+        let step = cmsg_align(message_len);
+        if step == 0 || offset.saturating_add(step) <= offset {
+            break;
+        }
+        offset = offset.saturating_add(step);
+    }
+}
+
 pub fn receive_one_fd(socket_fd: RawFd) -> io::Result<OwnedFd> {
     let mut payload = [0_u8; 1];
     let mut iov = libc::iovec {
@@ -609,40 +659,50 @@ pub fn receive_one_fd(socket_fd: RawFd) -> io::Result<OwnedFd> {
     message.msg_iov = &mut iov;
     message.msg_iovlen = 1;
     message.msg_control = control.0.as_mut_ptr() as *mut libc::c_void;
-    message.msg_controllen = cmsg_space_for_fd();
+    message.msg_controllen = control.0.len();
     // SAFETY: recvmsg writes only into the live message, iovec and aligned control buffers.
     let received = unsafe { libc::recvmsg(socket_fd, &mut message, libc::MSG_CMSG_CLOEXEC) };
     if received == -1 {
         return Err(last_errno());
     }
-    if received != 1 || message.msg_flags & (libc::MSG_CTRUNC | libc::MSG_TRUNC) != 0 {
+    if received != 1
+        || message.msg_flags & (libc::MSG_CTRUNC | libc::MSG_TRUNC) != 0
+    {
+        close_received_rights(&control, message.msg_controllen);
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
             "truncated or malformed SCM_RIGHTS frame",
         ));
     }
+
     let header_len = std::mem::size_of::<libc::cmsghdr>();
-    // SAFETY: recvmsg reports the actual control length; the aligned buffer can contain one header.
-    if message.msg_controllen < cmsg_space_for_fd() {
+    if message.msg_controllen != cmsg_space_for_fd() {
+        close_received_rights(&control, message.msg_controllen);
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
-            "missing SCM_RIGHTS control message",
+            "SCM_RIGHTS frame must contain exactly one descriptor",
         ));
     }
-    // SAFETY: the ancillary buffer is aligned and has at least one cmsghdr.
-    let header = unsafe { &*(control.0.as_ptr() as *const libc::cmsghdr) };
+    // SAFETY: recvmsg returned the exact control-buffer size for one FD and the buffer is aligned.
+    let header = unsafe {
+        std::ptr::read_unaligned(control.0.as_ptr().cast::<libc::cmsghdr>())
+    };
     if header.cmsg_level != libc::SOL_SOCKET
         || header.cmsg_type != libc::SCM_RIGHTS
         || header.cmsg_len != header_len + std::mem::size_of::<RawFd>()
     {
+        close_received_rights(&control, message.msg_controllen);
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
             "unexpected ancillary data",
         ));
     }
     // SAFETY: the header validated the exact one-FD payload length inside the aligned control buffer.
-    let raw_fd = unsafe { std::ptr::read(control.0.as_ptr().add(header_len) as *const RawFd) };
+    let raw_fd = unsafe {
+        std::ptr::read_unaligned(control.0.as_ptr().add(cmsg_align(header_len)).cast::<RawFd>())
+    };
     if raw_fd < 0 {
+        close_received_rights(&control, message.msg_controllen);
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
             "invalid received FD",
@@ -650,7 +710,7 @@ pub fn receive_one_fd(socket_fd: RawFd) -> io::Result<OwnedFd> {
     }
     // SAFETY: SCM_RIGHTS created a new descriptor owned by this receiver.
     let owned = unsafe { OwnedFd::from_raw_fd(raw_fd) };
-    // MSG_CMSG_CLOEXEC must have applied; if it did not, close and fail.
+    // MSG_CMSG_CLOEXEC must have applied; if it did not, OwnedFd closes on return.
     // SAFETY: fcntl F_GETFD consumes only the descriptor and returns descriptor flags.
     let flags = unsafe { libc::fcntl(owned.as_raw_fd(), libc::F_GETFD) };
     if flags == -1 || flags & libc::FD_CLOEXEC == 0 {
@@ -799,6 +859,49 @@ mod tests {
     #[test]
     fn clone3_probe_never_creates_a_child() {
         let _ = clone3_supported();
+    }
+
+    #[test]
+    fn malformed_multi_fd_scm_rights_message_does_not_leak_descriptors() {
+        use std::os::unix::net::UnixStream;
+
+        let (sender, receiver) = UnixStream::pair().unwrap();
+        let first = File::open("/dev/null").unwrap();
+        let second = File::open("/dev/null").unwrap();
+        let before = fs::read_dir("/proc/self/fd").unwrap().count();
+
+        let mut payload = [b'x'];
+        let mut iov = libc::iovec {
+            iov_base: payload.as_mut_ptr() as *mut libc::c_void,
+            iov_len: payload.len(),
+        };
+        let mut control = ControlBuffer([0; 64]);
+        let header_len = std::mem::size_of::<libc::cmsghdr>();
+        let cmsg_len = header_len + 2 * std::mem::size_of::<RawFd>();
+        let cmsg_space = cmsg_align(cmsg_len);
+        // SAFETY: control is aligned and large enough for one cmsghdr and two RawFd values.
+        unsafe {
+            let header = control.0.as_mut_ptr().cast::<libc::cmsghdr>();
+            (*header).cmsg_len = cmsg_len;
+            (*header).cmsg_level = libc::SOL_SOCKET;
+            (*header).cmsg_type = libc::SCM_RIGHTS;
+            let data = control.0.as_mut_ptr().add(cmsg_align(header_len)).cast::<RawFd>();
+            std::ptr::write(data, first.as_raw_fd());
+            std::ptr::write(data.add(1), second.as_raw_fd());
+        }
+        // SAFETY: the message points to live payload/control buffers and both source FDs are open.
+        let mut message: libc::msghdr = unsafe { std::mem::zeroed() };
+        message.msg_iov = &mut iov;
+        message.msg_iovlen = 1;
+        message.msg_control = control.0.as_mut_ptr().cast::<libc::c_void>();
+        message.msg_controllen = cmsg_space;
+        // SAFETY: sendmsg reads the valid msghdr, iovec and ancillary buffers for this call.
+        let sent = unsafe { libc::sendmsg(sender.as_raw_fd(), &message, libc::MSG_NOSIGNAL) };
+        assert_eq!(sent, 1);
+
+        assert!(receive_one_fd(receiver.as_raw_fd()).is_err());
+        let after = fs::read_dir("/proc/self/fd").unwrap().count();
+        assert_eq!(after, before, "malformed SCM_RIGHTS descriptors leaked");
     }
 
     #[test]
