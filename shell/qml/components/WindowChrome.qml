@@ -8,6 +8,7 @@ Item {
     id: root
     property int windowIndex: -1
     property var shellSurface
+    property Item backdropItem: null
     property string title: "Sandboxed App"
     property string appId: ""
     property real posX: 120
@@ -36,10 +37,21 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: root.maximized ? 0 : Theme.windowRadius
-        color: Theme.windowBg
+        color: "transparent"
         border.color: root.active ? Theme.borderStrong : Theme.border
         border.width: 1
         clip: true
+
+        LiquidGlass {
+            anchors.fill: parent
+            z: -1
+            backdropItem: root.backdropItem
+            cornerRadius: root.maximized ? 0 : Theme.windowRadius
+            blurRadius: 1.8
+            distortion: 1.1
+            tint: Theme.windowGlassTint
+            edgeColor: Theme.glassEdge
+        }
 
         Rectangle {
             id: chromeBar
