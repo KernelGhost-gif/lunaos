@@ -1,4 +1,4 @@
-// Liquid Glass Floating Dock — Every Icon Launches a Real Working App
+// Crystal-Clear Liquid Glass Floating Dock (matches reference screenshots)
 // SPDX-License-Identifier: GPL-3.0-only
 import QtQuick
 import LunaOS
@@ -23,41 +23,26 @@ Item {
         { id: "about", title: "About", icon: "../assets/app-icons/about.svg" }
     ]
 
-    width: dockRow.implicitWidth + 32
-    height: Theme.dockHeight
+    width: dockRow.implicitWidth + 24
+    height: 62
 
-    WindowShadow {
-        anchors.fill: parent
-        shadowRadius: 26
-        intensity: luna.darkMode ? 0.95 : 0.44
-    }
-
-    // Crystal Liquid Glass shelf with double specular refraction rim
+    // Ultra-clear glass shelf (no heavy dark outer slab)
     Rectangle {
         anchors.fill: parent
-        radius: 26
-        color: Theme.dockBg
-        border.color: Theme.dockBorder
+        radius: 19
+        color: luna.darkMode ? "#3B181C26" : "#40FFFFFF"
+        border.color: luna.darkMode ? "#38FFFFFF" : "#66FFFFFF"
         border.width: 1
-
-        Rectangle {
-            anchors.fill: parent
-            anchors.margins: 1
-            radius: 25
-            color: "transparent"
-            border.color: luna.darkMode ? "#26FFFFFF" : "#66FFFFFF"
-            border.width: 1
-        }
 
         Rectangle {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
-            anchors.margins: 2
-            height: parent.height * 0.46
-            radius: 24
+            anchors.margins: 1
+            height: 24
+            radius: 18
             gradient: Gradient {
-                GradientStop { position: 0.0; color: luna.darkMode ? "#2CFFFFFF" : "#5EFFFFFF" }
+                GradientStop { position: 0.0; color: "#28FFFFFF" }
                 GradientStop { position: 1.0; color: "#00FFFFFF" }
             }
         }
@@ -66,7 +51,7 @@ Item {
     Row {
         id: dockRow
         anchors.centerIn: parent
-        spacing: 7
+        spacing: 6
 
         Repeater {
             model: root.apps
@@ -74,79 +59,36 @@ Item {
                 id: slot
                 readonly property bool isOpen: root.activeApps.indexOf(modelData.id) >= 0
                 readonly property int distance: root.hoveredIndex < 0 ? 99 : Math.abs(root.hoveredIndex - index)
-                readonly property real iconSize: distance === 0 ? 64 : (distance === 1 ? 56 : (distance === 2 ? 52 : 48))
+                readonly property real iconSize: distance === 0 ? 56 : (distance === 1 ? 50 : 44)
 
-                width: Math.max(48, iconSize)
-                height: 62
-
-                Rectangle {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 6
-                    width: slot.iconSize * 0.7
-                    height: 8
-                    radius: 4
-                    color: "#000000"
-                    opacity: luna.darkMode ? 0.30 : 0.14
-                }
+                width: Math.max(44, iconSize)
+                height: 54
 
                 AppIcon {
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.bottom
-                    anchors.bottomMargin: slot.distance === 0 ? 15 : (slot.distance === 1 ? 11 : 8)
+                    anchors.bottomMargin: slot.distance === 0 ? 11 : (slot.distance === 1 ? 7 : 5)
                     width: slot.iconSize
                     height: slot.iconSize
                     source: modelData.icon
                     fullArtwork: true
-                    scale: itemTap.pressed ? 0.85 : 1.0
-
-                    Behavior on width { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutBack; easing.overshoot: 1.1 } }
-                    Behavior on anchors.bottomMargin { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutBack; easing.overshoot: 1.15 } }
-                    Behavior on scale { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
+                    scale: itemTap.pressed ? 0.86 : 1.0
+                    Behavior on width { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutBack } }
+                    Behavior on anchors.bottomMargin { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutBack } }
+                    Behavior on scale { NumberAnimation { duration: 100 } }
                 }
 
                 Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 1
                     width: slot.isOpen ? 4 : 0
                     height: 4
                     radius: 2
-                    color: Theme.text
+                    color: "#FFFFFF"
                     opacity: slot.isOpen ? 0.92 : 0
-                    Behavior on width { NumberAnimation { duration: Theme.motionFast } }
-                }
-
-                Rectangle {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.bottom: parent.top
-                    anchors.bottomMargin: 12
-                    width: tipLabel.implicitWidth + 20
-                    height: 26
-                    radius: 13
-                    color: Theme.windowBg
-                    border.color: Theme.dockBorder
-                    border.width: 1
-                    opacity: itemHover.hovered ? 1 : 0
-                    scale: itemHover.hovered ? 1 : 0.92
-                    visible: opacity > 0.01
-
-                    Behavior on opacity { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
-                    Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutBack } }
-
-                    Text {
-                        id: tipLabel
-                        anchors.centerIn: parent
-                        text: modelData.title
-                        font.family: Theme.uiFont
-                        font.pixelSize: 12
-                        font.weight: Font.Medium
-                        color: Theme.text
-                    }
                 }
 
                 HoverHandler {
-                    id: itemHover
                     cursorShape: Qt.PointingHandCursor
                     onHoveredChanged: {
                         if (hovered) root.hoveredIndex = index
@@ -157,55 +99,29 @@ Item {
                     id: itemTap
                     onTapped: root.launchApp(modelData.id)
                 }
-
                 Behavior on width { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic } }
             }
         }
 
         Rectangle {
             width: 1
-            height: 36
+            height: 34
             anchors.verticalCenter: parent.verticalCenter
-            color: Theme.dockBorder
-            opacity: 0.72
+            color: "#44FFFFFF"
         }
 
         Item {
-            width: spotHover.hovered ? 58 : 48
-            height: 62
-            AppIcon {
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: spotHover.hovered ? 13 : 8
-                width: spotHover.hovered ? 56 : 48
-                height: width
-                source: "../assets/app-icons/search.svg"
-                fullArtwork: true
-                Behavior on width { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutBack } }
-                Behavior on anchors.bottomMargin { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutBack } }
-            }
-            HoverHandler { id: spotHover; cursorShape: Qt.PointingHandCursor }
+            width: 44; height: 54
+            AppIcon { anchors.centerIn: parent; width: 44; height: 44; source: "../assets/app-icons/search.svg"; fullArtwork: true }
+            HoverHandler { cursorShape: Qt.PointingHandCursor }
             TapHandler { onTapped: root.spotlightRequested() }
-            Behavior on width { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic } }
         }
 
         Item {
-            width: lockHover.hovered ? 58 : 48
-            height: 62
-            AppIcon {
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: lockHover.hovered ? 13 : 8
-                width: lockHover.hovered ? 56 : 48
-                height: width
-                source: "../assets/app-icons/lock.svg"
-                fullArtwork: true
-                Behavior on width { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutBack } }
-                Behavior on anchors.bottomMargin { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutBack } }
-            }
-            HoverHandler { id: lockHover; cursorShape: Qt.PointingHandCursor }
+            width: 44; height: 54
+            AppIcon { anchors.centerIn: parent; width: 44; height: 44; source: "../assets/app-icons/lock.svg"; fullArtwork: true }
+            HoverHandler { cursorShape: Qt.PointingHandCursor }
             TapHandler { onTapped: root.promptRequested() }
-            Behavior on width { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic } }
         }
     }
 }

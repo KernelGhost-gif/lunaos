@@ -1,11 +1,11 @@
-// Latest macOS-style Clear Liquid Glass Menu Bar with Capsule Controls
+// Clear Borderless Menu Bar (matches latest macOS reference screenshots)
 // SPDX-License-Identifier: GPL-3.0-only
 import QtQuick
 import LunaOS
 
-Rectangle {
+Item {
     id: root
-    property string activeTitle: "Privacy"
+    property string activeTitle: "Files"
     property bool controlCenterOpen: false
 
     signal spotlightClicked()
@@ -13,26 +13,37 @@ Rectangle {
     signal aboutClicked()
     signal menuLaunch(string appId)
 
-    height: Theme.menuBarHeight
-    color: Theme.menuBarBg
+    height: 28
 
-    // Subtle crisp left-side menus
+    // Feather-light readability scrim over bright skies (no solid bar)
+    Rectangle {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        height: 44
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: "#36000000" }
+            GradientStop { position: 1.0; color: "#00000000" }
+        }
+    }
+
+    // Left: Crescent mark + active app name + clean menus
     Row {
         anchors.left: parent.left
-        anchors.leftMargin: 12
+        anchors.leftMargin: 14
         anchors.verticalCenter: parent.verticalCenter
         spacing: 2
 
         Rectangle {
-            width: 32
-            height: 24
-            radius: 12
-            color: markHover.hovered ? Theme.controlBgHover : "transparent"
+            width: 28
+            height: 22
+            radius: 5
+            color: markHover.hovered ? "#28FFFFFF" : "transparent"
 
             Image {
                 anchors.centerIn: parent
-                width: 15
-                height: 15
+                width: 14
+                height: 14
                 source: "../assets/lunaos-mark.svg"
                 fillMode: Image.PreserveAspectFit
                 smooth: true
@@ -41,12 +52,9 @@ Rectangle {
             TapHandler { onTapped: root.aboutClicked() }
         }
 
-        Rectangle {
-            width: activeLbl.implicitWidth + 16
-            height: 24
-            radius: 12
-            color: "transparent"
-
+        Item {
+            width: activeLbl.implicitWidth + 14
+            height: 22
             Text {
                 id: activeLbl
                 anchors.centerIn: parent
@@ -54,24 +62,24 @@ Rectangle {
                 font.family: Theme.uiFont
                 font.pixelSize: 13
                 font.weight: Font.Bold
-                color: Theme.text
+                color: "#FFFFFF"
             }
         }
 
         Repeater {
             model: [
                 { label: "File", app: "files" },
-                { label: "Apps", app: "apps" },
+                { label: "Edit", app: "" },
                 { label: "View", app: "" },
+                { label: "Go", app: "apps" },
                 { label: "Window", app: "" },
                 { label: "Help", app: "about" }
             ]
             delegate: Rectangle {
-                width: itemTxt.implicitWidth + 16
-                height: 24
-                radius: 12
-                color: itemHover.hovered ? Theme.controlBgHover : "transparent"
-
+                width: itemTxt.implicitWidth + 14
+                height: 22
+                radius: 5
+                color: itemHover.hovered ? "#28FFFFFF" : "transparent"
                 Text {
                     id: itemTxt
                     anchors.centerIn: parent
@@ -79,129 +87,78 @@ Rectangle {
                     font.family: Theme.uiFont
                     font.pixelSize: 13
                     font.weight: Font.Medium
-                    color: Theme.text
-                    opacity: 0.92
+                    color: "#FFFFFF"
                 }
                 HoverHandler { id: itemHover; cursorShape: Qt.PointingHandCursor }
-                TapHandler {
-                    onTapped: {
-                        if (modelData.app.length > 0) root.menuLaunch(modelData.app)
-                    }
-                }
+                TapHandler { onTapped: { if (modelData.app.length > 0) root.menuLaunch(modelData.app) } }
             }
         }
     }
 
-    // Right: Floating Liquid Glass capsule cluster
+    // Right: Crisp borderless status icons directly on the wallpaper
     Row {
         anchors.right: parent.right
-        anchors.rightMargin: 12
+        anchors.rightMargin: 14
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 7
+        spacing: 12
 
-        // Live privacy dots pill (click dot to revoke immediately)
-        Rectangle {
+        // Live privacy dots (only shown when active)
+        Row {
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 5
             visible: broker.micActive || broker.cameraActive || broker.screenActive
-            height: 24
-            width: dotRow.implicitWidth + 14
-            radius: 12
-            color: Theme.dockBg
-            border.color: Theme.dockBorder
-            border.width: 1
-
-            Row {
-                id: dotRow
-                anchors.centerIn: parent
-                spacing: 5
-
-                Rectangle {
-                    visible: broker.micActive
-                    width: 7; height: 7; radius: 4; color: "#FF9F0A"
-                    HoverHandler { cursorShape: Qt.PointingHandCursor }
-                    TapHandler { onTapped: broker.stopCaptureKind("microphone") }
-                }
-                Rectangle {
-                    visible: broker.cameraActive
-                    width: 7; height: 7; radius: 4; color: "#30D158"
-                    HoverHandler { cursorShape: Qt.PointingHandCursor }
-                    TapHandler { onTapped: broker.stopCaptureKind("camera") }
-                }
-                Rectangle {
-                    visible: broker.screenActive
-                    width: 7; height: 7; radius: 4; color: "#38BDF8"
-                    HoverHandler { cursorShape: Qt.PointingHandCursor }
-                    TapHandler { onTapped: broker.stopCaptureKind("screen") }
-                }
-            }
+            Rectangle { visible: broker.micActive; width: 6; height: 6; radius: 3; color: "#FF9F0A"; TapHandler { onTapped: broker.stopCaptureKind("microphone") } }
+            Rectangle { visible: broker.cameraActive; width: 6; height: 6; radius: 3; color: "#30D158"; TapHandler { onTapped: broker.stopCaptureKind("camera") } }
+            Rectangle { visible: broker.screenActive; width: 6; height: 6; radius: 3; color: "#38BDF8"; TapHandler { onTapped: broker.stopCaptureKind("screen") } }
         }
 
-        // Controls capsule (Wi-Fi, Spotlight, Control Center)
+        // Minimal battery capsule icon
         Rectangle {
-            height: 24
-            width: ctrlRow.implicitWidth + 14
-            radius: 12
-            color: Theme.dockBg
-            border.color: Theme.dockBorder
+            anchors.verticalCenter: parent.verticalCenter
+            width: 22; height: 11; radius: 3
+            color: "transparent"
+            border.color: "#DDFFFFFF"
             border.width: 1
-
-            Row {
-                id: ctrlRow
-                anchors.centerIn: parent
-                spacing: 8
-
-                Image {
-                    width: 13; height: 13
-                    source: "image://lunaos-icons/wifi"
-                    smooth: true
-                    HoverHandler { cursorShape: Qt.PointingHandCursor }
-                    TapHandler { onTapped: root.controlCenterClicked() }
-                }
-                Image {
-                    width: 12; height: 12
-                    source: "image://lunaos-icons/search"
-                    smooth: true
-                    HoverHandler { cursorShape: Qt.PointingHandCursor }
-                    TapHandler { onTapped: root.spotlightClicked() }
-                }
-                Image {
-                    width: 13; height: 13
-                    source: "image://lunaos-icons/sliders"
-                    smooth: true
-                    HoverHandler { cursorShape: Qt.PointingHandCursor }
-                    TapHandler { onTapped: root.controlCenterClicked() }
-                }
-            }
+            Rectangle { anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom; anchors.margins: 2; width: 15; radius: 1; color: "#FFFFFF" }
         }
 
-        // Clock capsule
+        Image {
+            anchors.verticalCenter: parent.verticalCenter
+            width: 14; height: 14
+            source: "image://lunaos-icons/wifi"
+            smooth: true
+            HoverHandler { cursorShape: Qt.PointingHandCursor }
+            TapHandler { onTapped: root.controlCenterClicked() }
+        }
+
+        Image {
+            anchors.verticalCenter: parent.verticalCenter
+            width: 13; height: 13
+            source: "image://lunaos-icons/search"
+            smooth: true
+            HoverHandler { cursorShape: Qt.PointingHandCursor }
+            TapHandler { onTapped: root.spotlightClicked() }
+        }
+
         Rectangle {
-            height: 24
-            width: clockRow.implicitWidth + 18
-            radius: 12
-            color: Theme.dockBg
-            border.color: Theme.dockBorder
-            border.width: 1
-
-            Row {
-                id: clockRow
+            anchors.verticalCenter: parent.verticalCenter
+            width: 24; height: 20; radius: 6
+            color: (root.controlCenterOpen || ccHover.hovered) ? "#2EFFFFFF" : "transparent"
+            Image {
                 anchors.centerIn: parent
-                spacing: 7
-
-                Text {
-                    text: luna.dateText
-                    font.family: Theme.uiFont
-                    font.pixelSize: 12
-                    font.weight: Font.Medium
-                    color: Theme.text
-                }
-                Text {
-                    text: luna.clockText
-                    font.family: Theme.uiFont
-                    font.pixelSize: 12
-                    font.weight: Font.DemiBold
-                    color: Theme.text
-                }
+                width: 14; height: 14
+                source: "image://lunaos-icons/sliders"
+                smooth: true
             }
+            HoverHandler { id: ccHover; cursorShape: Qt.PointingHandCursor }
+            TapHandler { onTapped: root.controlCenterClicked() }
+        }
+
+        Row {
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 7
+            Text { text: luna.dateText; font.family: Theme.uiFont; font.pixelSize: 13; font.weight: Font.Medium; color: "#FFFFFF" }
+            Text { text: luna.clockText; font.family: Theme.uiFont; font.pixelSize: 13; font.weight: Font.Medium; color: "#FFFFFF" }
         }
     }
 }

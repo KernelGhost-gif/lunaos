@@ -1,191 +1,236 @@
-// macOS-style Control Center Popover
+// Floating Individual Liquid Glass Capsule Control Center (matches reference screenshot!)
 // SPDX-License-Identifier: GPL-3.0-only
 import QtQuick
 import QtQuick.Layouts
 import LunaOS
 
-GlassPanel {
+Item {
     id: root
     property bool opened: false
     signal openSettings()
 
-    width: 316
-    height: contentCol.implicitHeight + 28
-    elevated: true
-    panelRadius: 18
+    width: 348
+    height: ccCol.implicitHeight
     visible: opacity > 0.01
     opacity: opened ? 1 : 0
-    scale: opened ? 1 : 0.96
+    scale: opened ? 1 : 0.95
     transformOrigin: Item.TopRight
 
     Behavior on opacity { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic } }
-    Behavior on scale { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic } }
+    Behavior on scale { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutBack; easing.overshoot: 1.08 } }
 
     ColumnLayout {
-        id: contentCol
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.margins: 14
-        spacing: 10
+        id: ccCol
+        width: parent.width
+        spacing: 12
 
+        // Top row: 3 floating connectivity capsules + Media glass card
         RowLayout {
             Layout.fillWidth: true
-            spacing: 10
+            spacing: 12
 
-            // Left connectivity cluster
-            GlassPanel {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 112
-                panelRadius: 13
+            ColumnLayout {
+                Layout.preferredWidth: 168
+                spacing: 10
 
-                ColumnLayout {
-                    anchors.fill: parent
-                    anchors.margins: 11
-                    spacing: 8
+                Repeater {
+                    model: [
+                        { title: "Wi-Fi", sub: "LunaNet", icon: "wifi" },
+                        { title: "Bluetooth", sub: "On", icon: "sliders" },
+                        { title: "Egress", sub: "Filtered", icon: "shield" }
+                    ]
+                    delegate: Rectangle {
+                        Layout.fillWidth: true
+                        height: 54
+                        radius: 27
+                        color: "#52325484"
+                        border.color: "#5EFFFFFF"
+                        border.width: 1
 
-                    RowLayout {
-                        spacing: 9
-                        Rectangle {
-                            width: 28; height: 28; radius: 14; color: Theme.accent
-                            Image { anchors.centerIn: parent; width: 14; height: 14; source: "image://lunaos-icons/wifi" }
-                        }
-                        Column {
-                            Text { text: "Wi-Fi"; color: Theme.text; font.pixelSize: 12; font.weight: Font.DemiBold }
-                            Text { text: "Brokered"; color: Theme.textMuted; font.pixelSize: 10 }
-                        }
-                    }
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 8
+                            anchors.rightMargin: 14
+                            spacing: 10
 
-                    RowLayout {
-                        spacing: 9
-                        Rectangle {
-                            width: 28; height: 28; radius: 14; color: Theme.ok
-                            Image { anchors.centerIn: parent; width: 14; height: 14; source: "image://lunaos-icons/shield" }
-                        }
-                        Column {
-                            Text { text: "Egress Guard"; color: Theme.text; font.pixelSize: 12; font.weight: Font.DemiBold }
-                            Text { text: "Default Deny"; color: Theme.textMuted; font.pixelSize: 10 }
+                            Rectangle {
+                                width: 38; height: 38; radius: 19
+                                color: "#FFFFFF"
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: modelData.title === "Wi-Fi" ? "◉" : modelData.title === "Bluetooth" ? "✦" : "◈"
+                                    color: "#2563EB"
+                                    font.pixelSize: 16
+                                    font.weight: Font.Bold
+                                }
+                            }
+                            Column {
+                                Layout.fillWidth: true
+                                Text { text: modelData.title; color: "#FFFFFF"; font.family: Theme.uiFont; font.pixelSize: 13; font.weight: Font.DemiBold }
+                                Text { width: parent.width; elide: Text.ElideRight; text: modelData.sub; color: "#D9FFFFFF"; font.family: Theme.uiFont; font.pixelSize: 11 }
+                            }
                         }
                     }
                 }
             }
 
-            // Right appearance + focus cluster
+            // Right top: Now Playing floating glass card + middle row
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 8
+                spacing: 12
 
-                GlassPanel {
+                Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 52
-                    panelRadius: 13
-                    color: luna.darkMode ? Theme.accentSoft : Theme.cardBg
+                    height: 120
+                    radius: 26
+                    color: "#52325484"
+                    border.color: "#5EFFFFFF"
+                    border.width: 1
 
-                    RowLayout {
+                    ColumnLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: 11
-                        anchors.rightMargin: 11
-                        spacing: 9
+                        anchors.margins: 14
+                        spacing: 8
+
                         Rectangle {
-                            width: 26; height: 26; radius: 13; color: luna.darkMode ? Theme.accent : Theme.controlBg
-                            Text { anchors.centerIn: parent; text: luna.darkMode ? "☾" : "☀"; color: Theme.text; font.pixelSize: 13 }
+                            width: 34; height: 34; radius: 9
+                            color: "#28FFFFFF"
                         }
-                        Column {
-                            Text { text: luna.darkMode ? "Dark" : "Light"; color: Theme.text; font.pixelSize: 12; font.weight: Font.DemiBold }
-                            Text { text: "Appearance"; color: Theme.textMuted; font.pixelSize: 10 }
+                        Text { text: "Not Playing"; color: "#FFFFFF"; font.family: Theme.uiFont; font.pixelSize: 13; font.weight: Font.DemiBold }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Text { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: "«"; color: "#CCFFFFFF"; font.pixelSize: 18 }
+                            Text { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: "▶"; color: "#FFFFFF"; font.pixelSize: 18 }
+                            Text { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: "»"; color: "#CCFFFFFF"; font.pixelSize: 18 }
                         }
                     }
-                    TapHandler { onTapped: luna.toggleAppearance() }
                 }
 
-                GlassPanel {
+                // Two circular glass buttons
+                RowLayout {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 52
-                    panelRadius: 13
-                    color: luna.focusMode ? Theme.vmPurpleSoft : Theme.cardBg
+                    spacing: 12
 
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 11
-                        anchors.rightMargin: 11
-                        spacing: 9
-                        Rectangle {
-                            width: 26; height: 26; radius: 13; color: luna.focusMode ? Theme.vmPurple : Theme.controlBg
-                            Image { anchors.centerIn: parent; width: 13; height: 13; source: "image://lunaos-icons/lock" }
-                        }
-                        Column {
-                            Text { text: "Focus"; color: Theme.text; font.pixelSize: 12; font.weight: Font.DemiBold }
-                            Text { text: luna.focusMode ? "On" : "Off"; color: Theme.textMuted; font.pixelSize: 10 }
-                        }
+                    Rectangle {
+                        Layout.fillWidth: true; height: 50; radius: 25
+                        color: "#52325484"; border.color: "#5EFFFFFF"; border.width: 1
+                        Text { anchors.centerIn: parent; text: "▤"; color: "#FFFFFF"; font.pixelSize: 18 }
+                        TapHandler { onTapped: root.openSettings() }
                     }
-                    TapHandler { onTapped: luna.focusMode = !luna.focusMode }
+                    Rectangle {
+                        Layout.fillWidth: true; height: 50; radius: 25
+                        color: "#52325484"; border.color: "#5EFFFFFF"; border.width: 1
+                        Text { anchors.centerIn: parent; text: "❏"; color: "#FFFFFF"; font.pixelSize: 17 }
+                        TapHandler { onTapped: luna.cycleWallpaper() }
+                    }
                 }
             }
         }
 
-        // Display brightness bar
-        GlassPanel {
+        // Middle row: Theme / Wallpaper / Focus capsule
+        RowLayout {
             Layout.fillWidth: true
-            Layout.preferredHeight: 54
-            panelRadius: 13
+            spacing: 12
+
+            Rectangle {
+                width: 58; height: 58; radius: 29
+                color: "#52325484"; border.color: "#5EFFFFFF"; border.width: 1
+                Text { anchors.centerIn: parent; text: luna.darkMode ? "◐" : "☀"; color: "#FFFFFF"; font.pixelSize: 20 }
+                TapHandler { onTapped: luna.toggleAppearance() }
+            }
+            Rectangle {
+                width: 58; height: 58; radius: 29
+                color: "#52325484"; border.color: "#5EFFFFFF"; border.width: 1
+                Text { anchors.centerIn: parent; text: "▭"; color: "#FFFFFF"; font.pixelSize: 19 }
+                TapHandler { onTapped: luna.cycleWallpaper() }
+            }
+            Rectangle {
+                Layout.fillWidth: true; height: 58; radius: 29
+                color: luna.focusMode ? "#7A5E5CE6" : "#52325484"
+                border.color: "#5EFFFFFF"; border.width: 1
+                RowLayout {
+                    anchors.centerIn: parent; spacing: 10
+                    Rectangle {
+                        width: 34; height: 34; radius: 17; color: "#36FFFFFF"
+                        Text { anchors.centerIn: parent; text: "☾"; color: "#FFFFFF"; font.pixelSize: 16 }
+                    }
+                    Text { text: "Focus"; color: "#FFFFFF"; font.family: Theme.uiFont; font.pixelSize: 14; font.weight: Font.DemiBold }
+                }
+                TapHandler { onTapped: luna.focusMode = !luna.focusMode }
+            }
+        }
+
+        // Display capsule slider
+        Rectangle {
+            Layout.fillWidth: true
+            height: 58
+            radius: 29
+            color: "#52325484"
+            border.color: "#5EFFFFFF"
+            border.width: 1
 
             ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: 10
+                anchors.leftMargin: 18
+                anchors.rightMargin: 18
+                anchors.topMargin: 10
+                anchors.bottomMargin: 10
                 spacing: 6
+
+                Text { text: "Display"; color: "#FFFFFF"; font.family: Theme.uiFont; font.pixelSize: 12; font.weight: Font.DemiBold }
                 RowLayout {
-                    Layout.fillWidth: true
-                    Text { text: "Display"; color: Theme.text; font.pixelSize: 11; font.weight: Font.DemiBold }
-                    Item { Layout.fillWidth: true }
-                    Text { text: luna.brightness + "%"; color: Theme.textMuted; font.pixelSize: 10; font.family: Theme.monoFont }
-                }
-                Rectangle {
-                    Layout.fillWidth: true
-                    height: 8
-                    radius: 4
-                    color: Theme.controlBg
+                    Layout.fillWidth: true; spacing: 10
+                    Text { text: "☼"; color: "#FFFFFF"; font.pixelSize: 14 }
                     Rectangle {
-                        height: parent.height
-                        width: parent.width * (luna.brightness / 100.0)
-                        radius: 4
-                        color: Theme.text
+                        Layout.fillWidth: true; height: 5; radius: 3; color: "#48FFFFFF"
+                        Rectangle { height: parent.height; width: parent.width * (luna.brightness / 100.0); radius: 3; color: "#FFFFFF" }
+                    }
+                    Text { text: "☀"; color: "#FFFFFF"; font.pixelSize: 14 }
+                }
+            }
+        }
+
+        // Sound capsule slider
+        Rectangle {
+            Layout.fillWidth: true
+            height: 58
+            radius: 29
+            color: "#52325484"
+            border.color: "#5EFFFFFF"
+            border.width: 1
+
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 18
+                anchors.rightMargin: 18
+                anchors.topMargin: 10
+                anchors.bottomMargin: 10
+                spacing: 6
+
+                Text { text: "Sound"; color: "#FFFFFF"; font.family: Theme.uiFont; font.pixelSize: 12; font.weight: Font.DemiBold }
+                RowLayout {
+                    Layout.fillWidth: true; spacing: 10
+                    Text { text: "♪"; color: "#FFFFFF"; font.pixelSize: 14 }
+                    Rectangle {
+                        Layout.fillWidth: true; height: 5; radius: 3; color: "#48FFFFFF"
+                        Rectangle { height: parent.height; width: parent.width * (luna.volume / 100.0); radius: 3; color: "#FFFFFF" }
+                    }
+                    Rectangle {
+                        width: 24; height: 24; radius: 12; color: "#FFFFFF"
+                        Text { anchors.centerIn: parent; text: "◉"; color: "#2563EB"; font.pixelSize: 12 }
                     }
                 }
             }
         }
 
-        // Wallpaper cycle & Settings shortcut
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 8
-
-            GlassPanel {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 36
-                panelRadius: 10
-                Text {
-                    anchors.centerIn: parent
-                    text: "Cycle Wallpaper"
-                    color: Theme.text
-                    font.pixelSize: 12
-                    font.weight: Font.Medium
-                }
-                TapHandler { onTapped: luna.cycleWallpaper() }
-            }
-
-            GlassPanel {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 36
-                panelRadius: 10
-                Text {
-                    anchors.centerIn: parent
-                    text: "System Settings"
-                    color: Theme.accent
-                    font.pixelSize: 12
-                    font.weight: Font.DemiBold
-                }
-                TapHandler { onTapped: root.openSettings() }
-            }
+        // Edit Controls pill
+        Rectangle {
+            Layout.alignment: Qt.AlignHCenter
+            width: 112; height: 28; radius: 14
+            color: "#4DFFFFFF"
+            border.color: "#66FFFFFF"; border.width: 1
+            Text { anchors.centerIn: parent; text: "Edit Controls"; color: "#FFFFFF"; font.family: Theme.uiFont; font.pixelSize: 12; font.weight: Font.Medium }
+            TapHandler { onTapped: root.openSettings() }
         }
     }
 }

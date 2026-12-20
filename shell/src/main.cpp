@@ -46,15 +46,30 @@ int main(int argc, char **argv)
         QStringLiteral("2400"));
     const QCommandLineOption previewWindowsOption(
         QStringLiteral("preview-windows"),
-        QStringLiteral("Open Privacy Center and About LunaOS for visual QA."));
+        QStringLiteral("Open compact About LunaOS card for visual QA."));
+    const QCommandLineOption previewCcOption(
+        QStringLiteral("preview-cc"),
+        QStringLiteral("Open Control Center popover for visual QA."));
+    const QCommandLineOption previewWallpaperOption(
+        QStringLiteral("wallpaper"),
+        QStringLiteral("Initial wallpaper index (0-5)."),
+        QStringLiteral("index"),
+        QStringLiteral("0"));
+    const QCommandLineOption hideWidgetsOption(
+        QStringLiteral("hide-widgets"),
+        QStringLiteral("Hide desktop widgets for clean minimal preview."));
 
     parser.addOption(socketOption);
     parser.addOption(screenshotOption);
     parser.addOption(screenshotDelayOption);
     parser.addOption(previewWindowsOption);
+    parser.addOption(previewCcOption);
+    parser.addOption(previewWallpaperOption);
+    parser.addOption(hideWidgetsOption);
     parser.process(app);
 
     LunaState luna;
+    luna.setWallpaperIndex(parser.value(previewWallpaperOption).toInt());
     PermissionBrokerModel broker;
     FilesService filesService;
     TerminalService terminalService;
@@ -72,6 +87,8 @@ int main(int argc, char **argv)
     engine.rootContext()->setContextProperty(QStringLiteral("windows"), &windows);
     engine.rootContext()->setContextProperty(QStringLiteral("waylandSocketName"), parser.value(socketOption));
     engine.rootContext()->setContextProperty(QStringLiteral("previewOpenWindows"), parser.isSet(previewWindowsOption));
+    engine.rootContext()->setContextProperty(QStringLiteral("previewOpenCc"), parser.isSet(previewCcOption));
+    engine.rootContext()->setContextProperty(QStringLiteral("previewHideWidgets"), parser.isSet(hideWidgetsOption));
 
     // Compatible with Qt 6.4+ (Ubuntu 24.04) and newer Qt 6 releases.
     engine.load(QUrl(QStringLiteral("qrc:/qt/qml/LunaOS/qml/Compositor.qml")));

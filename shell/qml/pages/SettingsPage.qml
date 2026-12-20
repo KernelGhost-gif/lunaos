@@ -106,15 +106,18 @@ RowLayout {
                     ColumnLayout {
                         anchors.fill: parent; anchors.margins: 16; spacing: 8
                         Text { text: "Wallpaper"; color: Theme.text; font.pixelSize: 13; font.weight: Font.DemiBold }
-                        RowLayout {
-                            Layout.fillWidth: true; spacing: 8
+                        GridLayout {
+                            Layout.fillWidth: true
+                            columns: 3
+                            columnSpacing: 8
+                            rowSpacing: 8
                             Repeater {
-                                model: ["Ocean Glass", "Lunar Horizon", "Silver Mist"]
+                                model: ["Silk Dark", "Bridge Sunrise", "Bridge Night", "Bridge Dusk", "Bridge Day", "Silk Light"]
                                 delegate: Rectangle {
-                                    Layout.fillWidth: true; height: 42; radius: 11
+                                    Layout.fillWidth: true; height: 38; radius: 11
                                     color: luna.wallpaperIndex === index ? Theme.accentSoft : Theme.controlBg
                                     border.color: luna.wallpaperIndex === index ? Theme.accent : Theme.border
-                                    Text { anchors.centerIn: parent; text: modelData; color: Theme.text; font.pixelSize: 12 }
+                                    Text { anchors.centerIn: parent; text: modelData; color: Theme.text; font.pixelSize: 11 }
                                     TapHandler { onTapped: luna.wallpaperIndex = index }
                                 }
                             }

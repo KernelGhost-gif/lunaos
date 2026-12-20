@@ -55,24 +55,33 @@ jobs:
           cmake -S shell -B shell/build -G Ninja -DCMAKE_BUILD_TYPE=Release
           cmake --build shell/build --parallel
 
-      - name: Capture live Qt 6 compositor screenshot
+      - name: Capture live Qt 6 compositor screenshots
         run: |
           export XDG_RUNTIME_DIR="$(mktemp -d)"
           chmod 700 "$XDG_RUNTIME_DIR"
           export QT_QPA_PLATFORM=xcb
           export LIBGL_ALWAYS_SOFTWARE=1
+          mkdir -p "$PWD/screenshots"
+          # 1. Dark silk wallpaper + compact About LunaOS card
           xvfb-run -a -s "-screen 0 1440x900x24" \
-            ./shell/build/lunaos-desktop \
-            --socket-name "lunaos-ci-$$" \
-            --preview-windows \
-            --screenshot "$PWD/lunaos-desktop.png" \
-            --screenshot-delay 3200
-          test -s "$PWD/lunaos-desktop.png"
-          ls -lh "$PWD/lunaos-desktop.png"
+            ./shell/build/lunaos-desktop --socket-name "lunaos-ci-1-$$" \
+            --wallpaper 0 --hide-widgets --preview-windows \
+            --screenshot "$PWD/screenshots/lunaos-desktop-dark.png" --screenshot-delay 2600
+          # 2. Golden Gate Sunrise + desktop widgets (Calendar, Weather, Photo)
+          xvfb-run -a -s "-screen 0 1440x900x24" \
+            ./shell/build/lunaos-desktop --socket-name "lunaos-ci-2-$$" \
+            --wallpaper 1 \
+            --screenshot "$PWD/screenshots/lunaos-desktop-sunrise.png" --screenshot-delay 2600
+          # 3. Golden Gate Day + floating Liquid Glass Control Center
+          xvfb-run -a -s "-screen 0 1440x900x24" \
+            ./shell/build/lunaos-desktop --socket-name "lunaos-ci-3-$$" \
+            --wallpaper 4 --preview-cc \
+            --screenshot "$PWD/screenshots/lunaos-control-center.png" --screenshot-delay 2600
+          ls -lh "$PWD/screenshots"
 
-      - name: Upload live compositor screenshot
+      - name: Upload live compositor screenshots
         uses: actions/upload-artifact@v4
         with:
           name: lunaos-desktop-screenshot
-          path: lunaos-desktop.png
+          path: screenshots/*.png
           if-no-files-found: error

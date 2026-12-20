@@ -58,7 +58,7 @@ void LunaState::setAccentIndex(int index)
 
 void LunaState::setWallpaperIndex(int index)
 {
-    const int clamped = std::clamp(index, 0, 2);
+    const int clamped = std::clamp(index, 0, 5);
     if (m_wallpaperIndex == clamped) {
         return;
     }
@@ -115,7 +115,7 @@ void LunaState::setBrightness(int value)
 
 void LunaState::cycleWallpaper()
 {
-    setWallpaperIndex((m_wallpaperIndex + 1) % 3);
+    setWallpaperIndex((m_wallpaperIndex + 1) % 6);
 }
 
 void LunaState::toggleAppearance()

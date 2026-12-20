@@ -9,7 +9,7 @@ Item {
     property var activeApps: []
     property var externalWindowModel
     property int nextWindowZ: 20
-    property string activeTitle: "Privacy"
+    property string activeTitle: "Files"
     property bool spotlightOpen: false
     property bool controlCenterOpen: false
     property bool promptOpen: false
@@ -24,7 +24,7 @@ Item {
             "music": { title: "Music", subtitle: "", icon: "../assets/app-icons/music.svg", component: musicPage, w: 680, h: 460 },
             "terminal": { title: "Terminal", subtitle: "", icon: "../assets/app-icons/terminal.svg", component: terminalPage, w: 720, h: 460 },
             "settings": { title: "Settings", subtitle: "", icon: "../assets/app-icons/settings.svg", component: settingsPage, w: 760, h: 510 },
-            "about": { title: "About LunaOS", subtitle: "", icon: "../assets/app-icons/about.svg", component: aboutPage, w: 360, h: 390 }
+            "about": { title: "About LunaOS", subtitle: "", icon: "../assets/app-icons/about.svg", component: aboutPage, w: 248, h: 336 }
         }
         return specs[appId]
     }
@@ -93,7 +93,7 @@ Item {
         if (openWindows.length > 0) {
             activateAppWindow(openWindows[openWindows.length - 1])
         } else {
-            activeTitle = "Finder"
+            activeTitle = "Files"
         }
     }
 
@@ -105,6 +105,17 @@ Item {
     Wallpaper {
         anchors.fill: parent
         wallpaperIndex: luna.wallpaperIndex
+    }
+
+    // Desktop widgets (Calendar, Weather, Photo) matching reference screenshot
+    DesktopWidgets {
+        anchors.left: parent.left
+        anchors.leftMargin: 24
+        anchors.top: parent.top
+        anchors.topMargin: 44
+        visible: !previewHideWidgets && root.openWindows.length === 0
+        opacity: visible ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
     }
 
     // Click empty desktop to dismiss popovers
@@ -214,25 +225,22 @@ Item {
     Shortcut { sequence: "Escape"; onActivated: { root.spotlightOpen = false; root.controlCenterOpen = false; root.promptOpen = false } }
 
     Timer {
-        interval: 1600
-        running: previewOpenWindows
+        interval: 1500
+        running: previewOpenWindows || previewOpenCc
         repeat: false
         onTriggered: {
-            root.launchApp("privacy")
-            root.launchApp("about")
-            if (root.openWindows.length >= 2) {
-                const priv = root.openWindows[0]
-                const about = root.openWindows[1]
-                const gap = 24
-                const totalW = priv.width + gap + about.width
-                if (totalW + 40 <= windowLayer.width) {
-                    const startX = Math.round((windowLayer.width - totalW) / 2)
-                    priv.x = startX
-                    priv.y = Math.round((windowLayer.height - priv.height) / 2)
-                    about.x = startX + priv.width + gap
-                    about.y = Math.round((windowLayer.height - about.height) / 2)
+            if (previewOpenCc) {
+                root.controlCenterOpen = true
+            }
+            if (previewOpenWindows) {
+                root.launchApp("about")
+                if (root.openWindows.length >= 1) {
+                    const about = root.openWindows[0]
+                    about.x = windowLayer.width - about.width - 20
+                    about.y = 14
+                    root.activateAppWindow(about)
+                    root.activeTitle = "Files"
                 }
-                root.activateAppWindow(priv)
             }
         }
     }

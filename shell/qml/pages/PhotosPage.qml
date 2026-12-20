@@ -10,9 +10,12 @@ Item {
     property int selectedIndex: -1
 
     readonly property var gallery: [
-        { title: "Ocean Glass", src: "../assets/wallpapers/midnight-tide.svg", wallIdx: 0 },
-        { title: "Lunar Horizon", src: "../assets/wallpapers/lunar-horizon.svg", wallIdx: 1 },
-        { title: "Silver Mist", src: "../assets/wallpapers/silver-mist.svg", wallIdx: 2 }
+        { title: "Silk Dark", src: "../assets/wallpapers/silk-dark.jpg", wallIdx: 0 },
+        { title: "Golden Gate Sunrise", src: "../assets/wallpapers/golden-gate-sunrise.jpg", wallIdx: 1 },
+        { title: "Golden Gate Night", src: "../assets/wallpapers/golden-gate-night.jpg", wallIdx: 2 },
+        { title: "Golden Gate Dusk", src: "../assets/wallpapers/golden-gate-dusk.jpg", wallIdx: 3 },
+        { title: "Golden Gate Day", src: "../assets/wallpapers/golden-gate-day.jpg", wallIdx: 4 },
+        { title: "Silk Light", src: "../assets/wallpapers/silk-light.jpg", wallIdx: 5 }
     ]
 
     ColumnLayout {

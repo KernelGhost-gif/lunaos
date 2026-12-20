@@ -101,6 +101,7 @@ Item {
 
             Text {
                 anchors.centerIn: parent
+                visible: root.appId !== "about"
                 text: root.title
                 font.family: Theme.uiFont
                 font.pixelSize: 13
@@ -109,6 +110,7 @@ Item {
             }
 
             Rectangle {
+                visible: root.appId !== "about"
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
