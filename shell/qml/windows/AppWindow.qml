@@ -11,6 +11,7 @@ Item {
     property url iconSource
     property Component contentComponent
     property var desktopController
+    property Item backdropItem: null
     property bool active: true
     property bool minimized: false
     property bool maximized: false
@@ -59,10 +60,21 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: Theme.windowRadius
-        color: Theme.windowBg
+        color: "transparent"
         border.color: root.active ? Theme.borderStrong : Theme.border
         border.width: 1
         clip: true
+
+        LiquidGlass {
+            anchors.fill: parent
+            z: -1
+            backdropItem: root.backdropItem
+            cornerRadius: Theme.windowRadius
+            blurRadius: 1.8
+            distortion: 1.15
+            tint: Theme.windowGlassTint
+            edgeColor: Theme.glassEdge
+        }
 
         // Subtle inner top specular reflection
         Rectangle {
