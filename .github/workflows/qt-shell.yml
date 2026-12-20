@@ -48,7 +48,7 @@ jobs:
             qml6-module-qtquick-window qml6-module-qtquick-templates qml6-module-qtqml \
             qml6-module-qtqml-workerscript qml6-module-qtwayland-compositor \
             libqt6svg6 libegl-dev libgl-dev libgl1-mesa-dri xvfb xauth \
-            fonts-inter fonts-jetbrains-mono
+            fonts-inter fonts-jetbrains-mono xdotool
 
       - name: Configure and build lunaos-desktop
         run: |
@@ -62,21 +62,38 @@ jobs:
           export QT_QPA_PLATFORM=xcb
           export LIBGL_ALWAYS_SOFTWARE=1
           mkdir -p "$PWD/screenshots"
+          # Move the pointer over the Dock just before the grab. This verifies
+          # its continuous magnification and the transient cursor halo in-frame.
           # 1. Dark silk wallpaper + compact About LunaOS card
-          xvfb-run -a -s "-screen 0 1440x900x24" \
-            ./shell/build/lunaos-desktop --socket-name "lunaos-ci-1-$$" \
-            --wallpaper 0 --hide-widgets --preview-windows \
-            --screenshot "$PWD/screenshots/lunaos-desktop-dark.png" --screenshot-delay 2600
+          xvfb-run -a -s "-screen 0 1440x900x24" bash -c '
+            ./shell/build/lunaos-desktop --socket-name "lunaos-ci-1-$" \
+              --wallpaper 0 --hide-widgets --preview-windows \
+              --screenshot "$PWD/screenshots/lunaos-desktop-dark.png" --screenshot-delay 2600 &
+            app_pid=$!
+            sleep 2.2
+            xdotool mousemove --sync 720 850
+            wait "$app_pid"
+          '
           # 2. Golden Gate Sunrise + desktop widgets (Calendar, Weather, Photo)
-          xvfb-run -a -s "-screen 0 1440x900x24" \
-            ./shell/build/lunaos-desktop --socket-name "lunaos-ci-2-$$" \
-            --wallpaper 1 \
-            --screenshot "$PWD/screenshots/lunaos-desktop-sunrise.png" --screenshot-delay 2600
+          xvfb-run -a -s "-screen 0 1440x900x24" bash -c '
+            ./shell/build/lunaos-desktop --socket-name "lunaos-ci-2-$" \
+              --wallpaper 1 \
+              --screenshot "$PWD/screenshots/lunaos-desktop-sunrise.png" --screenshot-delay 2600 &
+            app_pid=$!
+            sleep 2.2
+            xdotool mousemove --sync 720 850
+            wait "$app_pid"
+          '
           # 3. Golden Gate Day + floating Liquid Glass Control Center
-          xvfb-run -a -s "-screen 0 1440x900x24" \
-            ./shell/build/lunaos-desktop --socket-name "lunaos-ci-3-$$" \
-            --wallpaper 4 --preview-cc \
-            --screenshot "$PWD/screenshots/lunaos-control-center.png" --screenshot-delay 2600
+          xvfb-run -a -s "-screen 0 1440x900x24" bash -c '
+            ./shell/build/lunaos-desktop --socket-name "lunaos-ci-3-$" \
+              --wallpaper 4 --preview-cc \
+              --screenshot "$PWD/screenshots/lunaos-control-center.png" --screenshot-delay 2600 &
+            app_pid=$!
+            sleep 2.2
+            xdotool mousemove --sync 720 850
+            wait "$app_pid"
+          '
           ls -lh "$PWD/screenshots"
 
       - name: Upload live compositor screenshots
