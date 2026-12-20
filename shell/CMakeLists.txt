@@ -77,7 +77,7 @@ qt_add_qml_module(lunaos-desktop
 )
 
 qt_add_shaders(lunaos-desktop "lunaos_liquid_glass_shaders"
-    PREFIX "/qt/qml/LunaOS/shaders"
+    PREFIX "/qt/qml/LunaOS"
     FILES
         qml/shaders/liquidglass.frag
 )
