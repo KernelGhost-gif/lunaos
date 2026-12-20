@@ -36,6 +36,12 @@ Item {
         { id: "about", title: "About", icon: "../assets/app-icons/about.svg" }
     ]
 
+    readonly property var dockItems: root.apps.concat([
+        { id: "__divider", title: "", icon: "" },
+        { id: "__search", title: "Search", icon: "../assets/app-icons/search.svg" },
+        { id: "__lock", title: "Security", icon: "../assets/app-icons/lock.svg" }
+    ])
+
     width: dockRow.implicitWidth + 32
     height: 108
 
@@ -80,16 +86,17 @@ Item {
         spacing: root.slotGap
 
         Repeater {
-            model: root.apps
+            model: root.dockItems
             delegate: Item {
                 id: slot
-                width: root.slotWidth
+                readonly property bool isDivider: modelData.id === "__divider"
+                width: isDivider ? 1 : root.slotWidth
                 height: 70
 
-                readonly property bool isOpen: root.activeApps.indexOf(modelData.id) >= 0
+                readonly property bool isOpen: !isDivider && root.activeApps.indexOf(modelData.id) >= 0
                 readonly property real centerX: slot.mapToItem(root, slot.width / 2, slot.height / 2).x
                 readonly property real distance: Math.abs(root.pointerX - centerX) / Math.max(36, root.slotWidth * 1.12)
-                readonly property real influence: root.pointerInside
+                readonly property real influence: root.pointerInside && !isDivider
                     ? Math.exp(-0.72 * distance * distance) : 0
                 readonly property real iconSize: root.restingIconSize
                     + (root.maximumIconSize - root.restingIconSize) * influence
@@ -98,6 +105,7 @@ Item {
 
                 AppIcon {
                     id: appArtwork
+                    visible: !slot.isDivider
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: slot.lift
@@ -126,6 +134,16 @@ Item {
 
                 // Running state is a quiet macOS-style dot, not a second icon badge.
                 Rectangle {
+                    visible: slot.isDivider
+                    anchors.centerIn: parent
+                    width: 1
+                    height: 38
+                    radius: 1
+                    color: Theme.glassDivider
+                }
+
+                Rectangle {
+                    visible: !slot.isDivider
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: 1
@@ -140,6 +158,7 @@ Item {
 
                 // The label floats above the icon with a small spring settle.
                 Rectangle {
+                    visible: !slot.isDivider
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: appArtwork.top
                     anchors.bottomMargin: 7
@@ -170,6 +189,7 @@ Item {
                 }
 
                 HoverHandler {
+                    enabled: !slot.isDivider
                     cursorShape: Qt.PointingHandCursor
                     onHoveredChanged: {
                         if (hovered)
@@ -180,48 +200,17 @@ Item {
                 }
                 TapHandler {
                     id: itemTap
-                    onTapped: root.launchApp(modelData.id)
+                    enabled: !slot.isDivider
+                    onTapped: {
+                        if (modelData.id === "__search")
+                            root.spotlightRequested()
+                        else if (modelData.id === "__lock")
+                            root.promptRequested()
+                        else
+                            root.launchApp(modelData.id)
+                    }
                 }
             }
-        }
-
-        Rectangle {
-            width: 1
-            height: 38
-            anchors.verticalCenter: parent.verticalCenter
-            color: Theme.glassDivider
-        }
-
-        Item {
-            width: root.slotWidth
-            height: 70
-            AppIcon {
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: 7
-                width: root.restingIconSize
-                height: root.restingIconSize
-                source: "../assets/app-icons/search.svg"
-                fullArtwork: true
-            }
-            HoverHandler { cursorShape: Qt.PointingHandCursor }
-            TapHandler { onTapped: root.spotlightRequested() }
-        }
-
-        Item {
-            width: root.slotWidth
-            height: 70
-            AppIcon {
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: 7
-                width: root.restingIconSize
-                height: root.restingIconSize
-                source: "../assets/app-icons/lock.svg"
-                fullArtwork: true
-            }
-            HoverHandler { cursorShape: Qt.PointingHandCursor }
-            TapHandler { onTapped: root.promptRequested() }
         }
     }
 }
