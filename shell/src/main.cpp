@@ -1,0 +1,96 @@
+// LunaOS Desktop Shell — Qt 6 Wayland Compositor Entrypoint
+// SPDX-License-Identifier: GPL-3.0-only
+
+#include <QCommandLineParser>
+#include <QGuiApplication>
+#include <QQmlApplicationEngine>
+#include <QQmlContext>
+#include <QTimer>
+#include <QUrl>
+#include <QtQuick/QQuickWindow>
+
+#include "common/IconProvider.h"
+#include "common/LunaState.h"
+#include "common/PermissionBrokerModel.h"
+#include "common/WindowModel.h"
+
+int main(int argc, char **argv)
+{
+    QGuiApplication::setAttribute(Qt::AA_ShareOpenGLContexts);
+    QGuiApplication app(argc, argv);
+    app.setApplicationName(QStringLiteral("LunaOS"));
+    app.setOrganizationName(QStringLiteral("LunaOS"));
+    app.setApplicationVersion(QStringLiteral("0.1.0"));
+
+    QCommandLineParser parser;
+    parser.setApplicationDescription(QStringLiteral("LunaOS unprivileged Wayland desktop shell"));
+    parser.addHelpOption();
+    parser.addVersionOption();
+
+    const QCommandLineOption socketOption(
+        QStringLiteral("socket-name"),
+        QStringLiteral("Wayland compositor socket name."),
+        QStringLiteral("name"),
+        QStringLiteral("lunaos-0"));
+    const QCommandLineOption screenshotOption(
+        QStringLiteral("screenshot"),
+        QStringLiteral("Render desktop, save a PNG screenshot, and exit."),
+        QStringLiteral("path"));
+    const QCommandLineOption screenshotDelayOption(
+        QStringLiteral("screenshot-delay"),
+        QStringLiteral("Delay before capturing screenshot in milliseconds."),
+        QStringLiteral("ms"),
+        QStringLiteral("2400"));
+    const QCommandLineOption previewWindowsOption(
+        QStringLiteral("preview-windows"),
+        QStringLiteral("Open Privacy Center and About LunaOS for visual QA."));
+
+    parser.addOption(socketOption);
+    parser.addOption(screenshotOption);
+    parser.addOption(screenshotDelayOption);
+    parser.addOption(previewWindowsOption);
+    parser.process(app);
+
+    LunaState luna;
+    PermissionBrokerModel broker;
+    WindowModel windows;
+
+    QQmlApplicationEngine engine;
+    engine.addImageProvider(QStringLiteral("lunaos-icons"), new IconProvider());
+
+    engine.rootContext()->setContextProperty(QStringLiteral("luna"), &luna);
+    engine.rootContext()->setContextProperty(QStringLiteral("broker"), &broker);
+    engine.rootContext()->setContextProperty(QStringLiteral("windows"), &windows);
+    engine.rootContext()->setContextProperty(QStringLiteral("waylandSocketName"), parser.value(socketOption));
+    engine.rootContext()->setContextProperty(QStringLiteral("previewOpenWindows"), parser.isSet(previewWindowsOption));
+
+    // Compatible with Qt 6.4+ (Ubuntu 24.04) and newer Qt 6 releases.
+    engine.load(QUrl(QStringLiteral("qrc:/qt/qml/LunaOS/qml/Compositor.qml")));
+    if (engine.rootObjects().isEmpty()) {
+        return -1;
+    }
+
+    if (parser.isSet(screenshotOption)) {
+        const QString path = parser.value(screenshotOption);
+        const int delayMs = qMax(250, parser.value(screenshotDelayOption).toInt());
+
+        QTimer::singleShot(delayMs, &app, [&app, &engine, path] {
+            QQuickWindow *window = nullptr;
+            for (QObject *root : engine.rootObjects()) {
+                window = qobject_cast<QQuickWindow *>(root);
+                if (!window) {
+                    window = root->findChild<QQuickWindow *>();
+                }
+                if (window) {
+                    break;
+                }
+            }
+            if (window) {
+                window->grabWindow().save(path);
+            }
+            app.quit();
+        });
+    }
+
+    return app.exec();
+}

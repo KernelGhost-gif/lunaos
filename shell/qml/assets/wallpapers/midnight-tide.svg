@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#050B1E"/>
+      <stop offset="48%" stop-color="#0D1F4F"/>
+      <stop offset="100%" stop-color="#1E1B4B"/>
+    </linearGradient>
+    <radialGradient id="glow1" cx="72%" cy="28%" r="48%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.62"/>
+      <stop offset="45%" stop-color="#2563EB" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#050B1E" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="24%" cy="76%" r="52%">
+      <stop offset="0%" stop-color="#A855F7" stop-opacity="0.52"/>
+      <stop offset="50%" stop-color="#6366F1" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#050B1E" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="waveA" x1="0" y1="0" x2="1" y2="0.4">
+      <stop offset="0%" stop-color="#0EA5E9" stop-opacity="0.72"/>
+      <stop offset="50%" stop-color="#3B82F6" stop-opacity="0.58"/>
+      <stop offset="100%" stop-color="#8B5CF6" stop-opacity="0.68"/>
+    </linearGradient>
+    <linearGradient id="waveB" x1="0" y1="0.2" x2="1" y2="0.6">
+      <stop offset="0%" stop-color="#6366F1" stop-opacity="0.70"/>
+      <stop offset="55%" stop-color="#2DD4BF" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#0284C7" stop-opacity="0.64"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#sky)"/>
+  <rect width="1920" height="1080" fill="url(#glow1)"/>
+  <rect width="1920" height="1080" fill="url(#glow2)"/>
+  <path d="M-80 680 C340 460, 740 820, 1180 560 C1480 390, 1740 480, 2000 320 L2000 1160 L-80 1160 Z" fill="url(#waveA)" opacity="0.68"/>
+  <path d="M-60 800 C420 560, 820 900, 1280 640 C1580 480, 1780 620, 2020 460 L2020 1160 L-60 1160 Z" fill="url(#waveB)" opacity="0.76"/>
+  <path d="M-40 940 C480 760, 980 990, 1520 790 C1760 700, 1900 760, 2020 700 L2020 1160 L-40 1160 Z" fill="#0B1330" opacity="0.62"/>
+</svg>

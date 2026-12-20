@@ -1,0 +1,77 @@
+name: LunaOS Qt shell
+
+on:
+  push:
+    paths:
+      - "shell/**"
+      - ".github/workflows/qt-shell.yml"
+  pull_request:
+    paths:
+      - "shell/**"
+      - ".github/workflows/qt-shell.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lunaos-qt-shell-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-screenshot:
+    name: Build Qt 6 / QML shell and capture screenshot
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      # Preserve SHA-256 Git object format per ADR-007 (actions/checkout uses SHA-1).
+      - name: Fetch source using SHA-256 Git object format
+        env:
+          REF: ${{ github.ref }}
+          EVENT_SHA: ${{ github.sha }}
+        run: |
+          git init --object-format=sha256 --initial-branch=ci
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --no-tags origin "$REF"
+          git checkout --detach "$EVENT_SHA"
+
+      - name: Static QML shell validation
+        run: python3 shell/tests/validate_qml_shell.py
+
+      - name: Install Qt 6 Wayland and screenshot dependencies
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            cmake ninja-build g++ \
+            qt6-base-dev qt6-declarative-dev qt6-wayland-dev qt6-wayland-dev-tools qt6-svg-dev \
+            qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts \
+            qml6-module-qtquick-window qml6-module-qtwayland-compositor \
+            libqt6svg6 libgl1-mesa-dri xvfb xauth \
+            fonts-inter fonts-jetbrains-mono
+
+      - name: Configure and build lunaos-desktop
+        run: |
+          cmake -S shell -B shell/build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build shell/build --parallel
+
+      - name: Capture live Qt 6 compositor screenshot
+        run: |
+          export XDG_RUNTIME_DIR="$(mktemp -d)"
+          chmod 700 "$XDG_RUNTIME_DIR"
+          export QT_QPA_PLATFORM=xcb
+          export LIBGL_ALWAYS_SOFTWARE=1
+          xvfb-run -a -s "-screen 0 1440x900x24" \
+            ./shell/build/lunaos-desktop \
+            --socket-name "lunaos-ci-$$" \
+            --preview-windows \
+            --screenshot "$PWD/lunaos-desktop.png" \
+            --screenshot-delay 3200
+          test -s "$PWD/lunaos-desktop.png"
+          ls -lh "$PWD/lunaos-desktop.png"
+
+      - name: Upload live compositor screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: lunaos-desktop-screenshot
+          path: lunaos-desktop.png
+          if-no-files-found: error
