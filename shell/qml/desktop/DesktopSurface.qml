@@ -13,6 +13,7 @@ Item {
     property bool spotlightOpen: false
     property bool controlCenterOpen: false
     property bool promptOpen: false
+    property alias glassBackdrop: wallpaper.backdropItem
 
     function appSpec(appId) {
         const specs = {
@@ -58,6 +59,7 @@ Item {
             "iconSource": spec.icon,
             "contentComponent": spec.component,
             "desktopController": root,
+            "backdropItem": root.glassBackdrop,
             "x": x,
             "y": y,
             "width": w,
@@ -103,6 +105,7 @@ Item {
 
     // Dynamic wallpaper
     Wallpaper {
+        id: wallpaper
         anchors.fill: parent
         wallpaperIndex: luna.wallpaperIndex
     }
@@ -167,6 +170,7 @@ Item {
         z: 2000
         activeTitle: root.activeTitle
         controlCenterOpen: root.controlCenterOpen
+        backdropItem: root.glassBackdrop
         onSpotlightClicked: {
             root.spotlightOpen = !root.spotlightOpen
             root.controlCenterOpen = false
@@ -187,6 +191,7 @@ Item {
         anchors.topMargin: Theme.menuBarHeight + 8
         z: 2100
         opened: root.controlCenterOpen
+        backdropItem: root.glassBackdrop
         onOpenSettings: {
             root.controlCenterOpen = false
             root.launchApp("settings")
@@ -200,6 +205,7 @@ Item {
         anchors.bottomMargin: 12
         z: 1900
         activeApps: root.activeApps
+        backdropItem: root.glassBackdrop
         onLaunchApp: function(appId) { root.launchApp(appId) }
         onSpotlightRequested: root.spotlightOpen = true
         onPromptRequested: root.promptOpen = true
@@ -208,12 +214,18 @@ Item {
     // Spotlight overlay
     Spotlight {
         opened: root.spotlightOpen
+        backdropItem: root.glassBackdrop
         onClosed: root.spotlightOpen = false
         onLaunchApp: function(appId) { root.launchApp(appId) }
         onOpenPrompt: root.promptOpen = true
     }
 
     // Brokered permission sheet
+    CursorHalo {
+        anchors.fill: parent
+        z: 3000
+    }
+
     PermissionDialog {
         opened: root.promptOpen
         onClosed: root.promptOpen = false

@@ -37,6 +37,7 @@ QtObject {
     readonly property color cursorHaloFill: darkMode ? "#1AFFFFFF" : "#180A84FF"
     readonly property color cursorHaloEdge: darkMode ? "#BFFFFFFF" : "#BA0A84FF"
     readonly property color cursorHaloDot: darkMode ? "#EFFFFFFF" : "#FF0A84FF"
+    readonly property color scrim: darkMode ? "#52030A18" : "#380C172A"
 
     readonly property color dockBg: reducedTransparency ? (darkMode ? "#1A2133" : "#EDF2F8") : (darkMode ? "#4D121E3A" : "#66FFFFFF")
     readonly property color dockBorder: darkMode ? "#52FFFFFF" : "#99FFFFFF"

@@ -8,7 +8,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 WaylandCompositor)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 WaylandCompositor ShaderTools)
 qt_standard_project_setup()
 
 qt_add_executable(lunaos-desktop)
@@ -28,6 +28,8 @@ qt_add_qml_module(lunaos-desktop
         qml/theme/Theme.qml
         qml/components/AppIcon.qml
         qml/components/GlassPanel.qml
+        qml/components/LiquidGlass.qml
+        qml/components/CursorHalo.qml
         qml/components/WindowShadow.qml
         qml/components/TrafficLights.qml
         qml/components/StatusPill.qml
@@ -72,6 +74,12 @@ qt_add_qml_module(lunaos-desktop
         src/common/WindowModel.cpp
         src/common/IconProvider.h
         src/common/IconProvider.cpp
+)
+
+qt_add_shaders(lunaos-desktop "lunaos_liquid_glass_shaders"
+    PREFIX "/qt/qml/LunaOS/shaders"
+    FILES
+        qml/shaders/liquidglass.frag
 )
 
 target_compile_options(lunaos-desktop PRIVATE -Wall -Wextra -Wpedantic)

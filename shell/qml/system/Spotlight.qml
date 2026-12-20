@@ -8,6 +8,7 @@ Item {
     id: root
     property bool opened: false
     property string query: ""
+    property Item backdropItem: null
 
     signal closed()
     signal launchApp(string appId)
@@ -54,7 +55,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: "#44000000"
+        color: Theme.scrim
         TapHandler { onTapped: root.closed() }
     }
 
@@ -64,7 +65,8 @@ Item {
         width: Math.min(600, parent.width - 48)
         height: searchRow.height + resultsCol.implicitHeight + 22
         elevated: true
-        panelRadius: 18
+        panelRadius: 24
+        backdropItem: root.backdropItem
 
         ColumnLayout {
             anchors.fill: parent

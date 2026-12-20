@@ -88,6 +88,12 @@ def main() -> None:
             if not icon_path.is_file():
                 fail(f"{qml.relative_to(SHELL)} references missing icon: {icon}.svg")
 
+    shader_path = SHELL / "qml" / "shaders" / "liquidglass.frag"
+    if not shader_path.is_file():
+        fail("Liquid Glass fragment shader is missing")
+    if "qt_add_shaders" not in cmake_text or "qml/shaders/liquidglass.frag" not in cmake_text:
+        fail("CMakeLists.txt must compile the Liquid Glass shader with qt_add_shaders")
+
     # Verify Compositor loads QtWayland.Compositor and main.cpp loads its QRC URL.
     comp_text = (SHELL / "qml" / "Compositor.qml").read_text(encoding="utf-8")
     if "WaylandCompositor" not in comp_text or "XdgShell" not in comp_text:

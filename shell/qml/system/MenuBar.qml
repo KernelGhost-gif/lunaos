@@ -7,13 +7,24 @@ Item {
     id: root
     property string activeTitle: "Files"
     property bool controlCenterOpen: false
+    property Item backdropItem: null
 
     signal spotlightClicked()
     signal controlCenterClicked()
     signal aboutClicked()
     signal menuLaunch(string appId)
 
-    height: 28
+    height: Theme.menuBarHeight
+
+    LiquidGlass {
+        anchors.fill: parent
+        backdropItem: root.backdropItem
+        cornerRadius: 0
+        blurRadius: 1.25
+        distortion: 0.7
+        tint: Theme.menuGlassTint
+        edgeColor: Theme.menuBarBorder
+    }
 
     // Feather-light readability scrim over bright skies (no solid bar)
     Rectangle {
@@ -38,7 +49,7 @@ Item {
             width: 28
             height: 22
             radius: 5
-            color: markHover.hovered ? "#28FFFFFF" : "transparent"
+            color: markHover.hovered ? Theme.controlBgHover : "transparent"
 
             Image {
                 anchors.centerIn: parent
@@ -62,7 +73,7 @@ Item {
                 font.family: Theme.uiFont
                 font.pixelSize: 13
                 font.weight: Font.Bold
-                color: "#FFFFFF"
+                color: Theme.text
             }
         }
 
@@ -79,7 +90,7 @@ Item {
                 width: itemTxt.implicitWidth + 14
                 height: 22
                 radius: 5
-                color: itemHover.hovered ? "#28FFFFFF" : "transparent"
+                color: itemHover.hovered ? Theme.controlBgHover : "transparent"
                 Text {
                     id: itemTxt
                     anchors.centerIn: parent
@@ -95,10 +106,24 @@ Item {
         }
     }
 
-    // Right: Crisp borderless status icons directly on the wallpaper
-    Row {
+    LiquidGlass {
         anchors.right: parent.right
-        anchors.rightMargin: 14
+        anchors.rightMargin: 10
+        anchors.verticalCenter: parent.verticalCenter
+        width: statusRow.implicitWidth + 20
+        height: 27
+        cornerRadius: 14
+        blurRadius: 1.3
+        distortion: 0.7
+        tint: Theme.glassTileTint
+        edgeColor: Theme.glassEdge
+    }
+
+    // One floating capsule groups status items and the clock.
+    Row {
+        id: statusRow
+        anchors.right: parent.right
+        anchors.rightMargin: 20
         anchors.verticalCenter: parent.verticalCenter
         spacing: 12
 
@@ -157,7 +182,7 @@ Item {
         Row {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 7
-            Text { text: luna.dateText; font.family: Theme.uiFont; font.pixelSize: 13; font.weight: Font.Medium; color: "#FFFFFF" }
+            Text { text: luna.dateText; font.family: Theme.uiFont; font.pixelSize: 12; font.weight: Font.Medium; color: Theme.text }
             Text { text: luna.clockText; font.family: Theme.uiFont; font.pixelSize: 13; font.weight: Font.Medium; color: "#FFFFFF" }
         }
     }
