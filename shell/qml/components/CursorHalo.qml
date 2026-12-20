@@ -10,11 +10,25 @@ Item {
     property bool pointerVisible: false
 
     HoverHandler {
-        onHoveredChanged: root.pointerVisible = hovered
+        onHoveredChanged: {
+            if (!hovered) {
+                root.pointerVisible = false
+                idleTimer.stop()
+            }
+        }
         onPointChanged: {
             root.pointerX = point.position.x
             root.pointerY = point.position.y
+            root.pointerVisible = true
+            idleTimer.restart()
         }
+    }
+
+    Timer {
+        id: idleTimer
+        interval: 800
+        repeat: false
+        onTriggered: root.pointerVisible = false
     }
 
     Item {
