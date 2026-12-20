@@ -1,4 +1,4 @@
-// LunaOS Wallpapers — all 6 user-selected wallpapers
+// LunaOS Wallpapers — all 6 user-selected wallpapers.
 // SPDX-License-Identifier: GPL-3.0-only
 import QtQuick
 import LunaOS
@@ -6,6 +6,7 @@ import LunaOS
 Item {
     id: root
     property int wallpaperIndex: 0
+    property alias backdropItem: wallpaperImage
 
     readonly property var sources: [
         "../assets/wallpapers/silk-dark.jpg",
@@ -17,13 +18,10 @@ Item {
     ]
 
     clip: true
-
-    Rectangle {
-        anchors.fill: parent
-        color: Theme.desktopBg
-    }
+    Rectangle { anchors.fill: parent; color: Theme.desktopBg }
 
     Image {
+        id: wallpaperImage
         anchors.fill: parent
         source: root.sources[Theme.clamp(root.wallpaperIndex, 0, root.sources.length - 1)]
         fillMode: Image.PreserveAspectCrop
