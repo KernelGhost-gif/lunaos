@@ -52,7 +52,7 @@ ColumnLayout {
             Text { text: "Active Slot"; color: Theme.textDim; font.pixelSize: 12 }
             Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: luna.activeSlot; color: Theme.ok; font.family: Theme.monoFont; font.pixelSize: 11 }
             Text { text: "Posture"; color: Theme.textDim; font.pixelSize: 12 }
-            Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: luna.kernelPosture; color: Theme.text; font.family: Theme.monoFont; font.pixelSize: 10.5 }
+            Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: luna.kernelPosture; color: Theme.text; font.family: Theme.monoFont; font.pixelSize: 10 }
             Text { text: "LSM Stack"; color: Theme.textDim; font.pixelSize: 12 }
             Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: luna.lsmStack; color: Theme.text; font.family: Theme.monoFont; font.pixelSize: 10 }
             Text { text: "Shell Privilege"; color: Theme.textDim; font.pixelSize: 12 }
@@ -66,6 +66,6 @@ ColumnLayout {
         Layout.alignment: Qt.AlignHCenter
         text: "Licensed under GPL-3.0-only · Original LunaOS design"
         color: Theme.textDim
-        font.pixelSize: 10.5
+        font.pixelSize: 10
     }
 }

@@ -130,7 +130,7 @@ Item {
                     visible: root.subtitle.length > 0
                     text: root.subtitle
                     font.family: Theme.monoFont
-                    font.pixelSize: 10.5
+                    font.pixelSize: 10
                     color: Theme.textDim
                     anchors.verticalCenter: parent.verticalCenter
                 }

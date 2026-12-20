@@ -26,7 +26,7 @@ ColumnLayout {
             Column {
                 Layout.fillWidth: true
                 Text { text: "Theme Mode"; color: Theme.text; font.pixelSize: 13; font.weight: Font.DemiBold }
-                Text { text: "Switch between dark translucent glass and light frosted surfaces"; color: Theme.textMuted; font.pixelSize: 11.5 }
+                Text { text: "Switch between dark translucent glass and light frosted surfaces"; color: Theme.textMuted; font.pixelSize: 12 }
             }
 
             Repeater {
@@ -54,7 +54,7 @@ ColumnLayout {
             Column {
                 Layout.fillWidth: true
                 Text { text: "Accent Color"; color: Theme.text; font.pixelSize: 13; font.weight: Font.DemiBold }
-                Text { text: "System highlight across windows, focus rings, and selections"; color: Theme.textMuted; font.pixelSize: 11.5 }
+                Text { text: "System highlight across windows, focus rings, and selections"; color: Theme.textMuted; font.pixelSize: 12 }
             }
 
             Repeater {
@@ -110,7 +110,7 @@ ColumnLayout {
             RowLayout {
                 anchors.fill: parent
                 anchors.margins: 14
-                Text { Layout.fillWidth: true; text: "Reduced Transparency"; color: Theme.text; font.pixelSize: 12.5; font.weight: Font.Medium }
+                Text { Layout.fillWidth: true; text: "Reduced Transparency"; color: Theme.text; font.pixelSize: 12; font.weight: Font.Medium }
                 StatusPill { text: luna.reducedTransparency ? "On" : "Off"; tone: luna.reducedTransparency ? "accent" : "neutral" }
             }
             TapHandler { onTapped: luna.reducedTransparency = !luna.reducedTransparency }
@@ -123,7 +123,7 @@ ColumnLayout {
             RowLayout {
                 anchors.fill: parent
                 anchors.margins: 14
-                Text { Layout.fillWidth: true; text: "Reduced Motion"; color: Theme.text; font.pixelSize: 12.5; font.weight: Font.Medium }
+                Text { Layout.fillWidth: true; text: "Reduced Motion"; color: Theme.text; font.pixelSize: 12; font.weight: Font.Medium }
                 StatusPill { text: luna.reducedMotion ? "On" : "Off"; tone: luna.reducedMotion ? "accent" : "neutral" }
             }
             TapHandler { onTapped: luna.reducedMotion = !luna.reducedMotion }

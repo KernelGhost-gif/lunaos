@@ -23,7 +23,7 @@ Rectangle {
             text: "suhith@lunaos ~ % luna-status"
             color: "#F5F7FC"
             font.family: Theme.monoFont
-            font.pixelSize: 12.5
+            font.pixelSize: 12
         }
         Text {
             text: "  boot slot      : slot-b (verified target)\n  landlock abi   : 5 (enforced)\n  network mode   : none (explicit broker required)\n  active grants  : " + broker.activeGrantCount
@@ -36,7 +36,7 @@ Rectangle {
             text: "suhith@lunaos ~ % ▋"
             color: "#38BDF8"
             font.family: Theme.monoFont
-            font.pixelSize: 12.5
+            font.pixelSize: 12
         }
     }
 }

@@ -64,7 +64,7 @@ Item {
                                 Layout.fillWidth: true
                                 text: modelData.label
                                 font.family: Theme.uiFont
-                                font.pixelSize: 12.5
+                                font.pixelSize: 12
                                 font.weight: root.activeSection === modelData.id ? Font.DemiBold : Font.Medium
                                 color: root.activeSection === modelData.id ? Theme.accent : Theme.text
                             }
@@ -214,7 +214,7 @@ Item {
                                     Text {
                                         text: model.resource
                                         color: Theme.textMuted
-                                        font.pixelSize: 11.5
+                                        font.pixelSize: 12
                                     }
                                     Text {
                                         text: model.appId + " · " + model.digest + " · " + model.scope + " · pid " + model.pid
@@ -234,7 +234,7 @@ Item {
                                     color: Theme.dangerSoft
                                     border.color: Theme.danger
                                     border.width: 0.8
-                                    Text { anchors.centerIn: parent; text: "Revoke"; color: Theme.danger; font.pixelSize: 11.5; font.weight: Font.DemiBold }
+                                    Text { anchors.centerIn: parent; text: "Revoke"; color: Theme.danger; font.pixelSize: 12; font.weight: Font.DemiBold }
                                     HoverHandler { cursorShape: Qt.PointingHandCursor }
                                     TapHandler { onTapped: broker.revokeGrant(model.grantId) }
                                 }
@@ -301,7 +301,7 @@ Item {
                                 RowLayout {
                                     Layout.fillWidth: true
                                     Text { text: modelData.name; color: Theme.text; font.pixelSize: 13; font.weight: Font.DemiBold }
-                                    Text { text: modelData.appId; color: Theme.textDim; font.family: Theme.monoFont; font.pixelSize: 10.5 }
+                                    Text { text: modelData.appId; color: Theme.textDim; font.family: Theme.monoFont; font.pixelSize: 10 }
                                     Item { Layout.fillWidth: true }
                                     StatusPill { text: modelData.tier; tone: modelData.tier === "microvm" ? "vm" : "accent" }
                                 }
@@ -310,7 +310,7 @@ Item {
                                     text: "SELinux: " + modelData.domain + "  ·  seccomp: " + modelData.seccomp + "  ·  Landlock: " + modelData.landlock + "  ·  net: " + modelData.net
                                     color: Theme.textMuted
                                     font.family: Theme.monoFont
-                                    font.pixelSize: 10.5
+                                    font.pixelSize: 10
                                     elide: Text.ElideRight
                                     Layout.fillWidth: true
                                 }
@@ -365,7 +365,7 @@ Item {
                                     text: modelData.detail
                                     color: Theme.textMuted
                                     font.family: Theme.monoFont
-                                    font.pixelSize: 10.5
+                                    font.pixelSize: 10
                                     elide: Text.ElideRight
                                 }
                             }

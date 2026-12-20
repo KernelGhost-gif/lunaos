@@ -35,7 +35,7 @@ RowLayout {
                         anchors.leftMargin: 10
                         spacing: 8
                         Image { width: 14; height: 14; source: "image://lunaos-icons/folder"; smooth: true }
-                        Text { text: modelData; color: root.activePlace === modelData ? Theme.accent : Theme.text; font.pixelSize: 12.5; font.weight: Font.Medium }
+                        Text { text: modelData; color: root.activePlace === modelData ? Theme.accent : Theme.text; font.pixelSize: 12; font.weight: Font.Medium }
                     }
                     TapHandler { onTapped: root.activePlace = modelData }
                 }

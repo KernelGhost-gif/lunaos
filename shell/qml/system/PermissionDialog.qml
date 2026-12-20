@@ -97,7 +97,7 @@ Item {
                 Layout.fillWidth: true
                 text: "Declared reason: Share live video during an active call. No background capture or microphone access is granted. Broader sandbox changes require a fresh app launch."
                 color: Theme.textMuted
-                font.pixelSize: 11.5
+                font.pixelSize: 12
                 wrapMode: Text.WordWrap
             }
 

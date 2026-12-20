@@ -89,7 +89,7 @@ Rectangle {
                     anchors.centerIn: parent
                     text: modelData.label
                     font.family: Theme.uiFont
-                    font.pixelSize: 12.5
+                    font.pixelSize: 12
                     font.weight: Font.Medium
                     color: Theme.text
                     opacity: 0.92
@@ -209,14 +209,14 @@ Rectangle {
             Text {
                 text: luna.dateText
                 font.family: Theme.uiFont
-                font.pixelSize: 12.5
+                font.pixelSize: 12
                 font.weight: Font.Medium
                 color: Theme.text
             }
             Text {
                 text: luna.clockText
                 font.family: Theme.uiFont
-                font.pixelSize: 12.5
+                font.pixelSize: 12
                 font.weight: Font.DemiBold
                 color: Theme.text
             }

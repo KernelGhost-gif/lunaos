@@ -68,6 +68,8 @@ def main() -> None:
         qtext = qml.read_text(encoding="utf-8")
         for m in re.finditer(r"TapHandler\s*\{\s*if\s*\(", qtext):
             fail(f"{qml.relative_to(SHELL)}: TapHandler missing 'onTapped:' before statement")
+        for m in re.finditer(r"font\.pixelSize:\s*\d+\.\d+", qtext):
+            fail(f"{qml.relative_to(SHELL)}: font.pixelSize must be an integer ({m.group(0)})")
     for svg in svg_files:
         try:
             ET.parse(svg)

@@ -120,7 +120,7 @@ Item {
                         anchors.centerIn: parent
                         text: modelData.title
                         font.family: Theme.uiFont
-                        font.pixelSize: 11.5
+                        font.pixelSize: 12
                         font.weight: Font.Medium
                         color: Theme.text
                     }

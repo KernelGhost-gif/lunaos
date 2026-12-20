@@ -167,7 +167,7 @@ GlassPanel {
                     anchors.centerIn: parent
                     text: "Cycle Wallpaper"
                     color: Theme.text
-                    font.pixelSize: 11.5
+                    font.pixelSize: 12
                     font.weight: Font.Medium
                 }
                 TapHandler { onTapped: luna.cycleWallpaper() }
@@ -181,7 +181,7 @@ GlassPanel {
                     anchors.centerIn: parent
                     text: "System Settings"
                     color: Theme.accent
-                    font.pixelSize: 11.5
+                    font.pixelSize: 12
                     font.weight: Font.DemiBold
                 }
                 TapHandler { onTapped: root.openSettings() }
