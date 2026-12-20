@@ -23,9 +23,9 @@ QtObject {
     readonly property color glassTint: reducedTransparency ? (darkMode ? "#EE1B2437" : "#F2F7FAFF") : (darkMode ? "#4D15233D" : "#58FFFFFF")
     readonly property color solidGlassTint: darkMode ? "#EE1B2437" : "#F2F7FAFF"
     readonly property color menuGlassTint: reducedTransparency ? (darkMode ? "#F2141B2C" : "#EDF7FAFF") : (darkMode ? "#31131B30" : "#2EFFFFFF")
-    readonly property color dockGlassTint: reducedTransparency ? (darkMode ? "#E6212B40" : "#F0F7FAFF") : (darkMode ? "#65121E38" : "#70FFFFFF")
-    readonly property color popoverGlassTint: reducedTransparency ? (darkMode ? "#F21B2437" : "#F3F7FAFF") : (darkMode ? "#A51B2A45" : "#BDEAF2FF")
-    readonly property color windowGlassTint: darkMode ? "#C9111D32" : "#D8FFFFFF"
+    readonly property color dockGlassTint: reducedTransparency ? (darkMode ? "#E6212B40" : "#F0F7FAFF") : (darkMode ? "#47121E38" : "#58FFFFFF")
+    readonly property color popoverGlassTint: reducedTransparency ? (darkMode ? "#F21B2437" : "#F3F7FAFF") : (darkMode ? "#7A1B2A45" : "#A6EAF2FF")
+    readonly property color windowGlassTint: darkMode ? "#A1111D32" : "#C8FFFFFF"
     readonly property color glassTileTint: darkMode ? "#36FFFFFF" : "#70FFFFFF"
     readonly property color tooltipGlassTint: darkMode ? "#D91A263B" : "#E8FFFFFF"
     readonly property color glassEdge: darkMode ? "#60FFFFFF" : "#9BFFFFFF"
