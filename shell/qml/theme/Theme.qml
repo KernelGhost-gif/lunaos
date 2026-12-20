@@ -1,4 +1,4 @@
-// LunaOS Theme Singleton — macOS-caliber visual tokens (Dark & Light)
+// LunaOS Theme Singleton — calm, refined macOS-inspired glass palette
 // SPDX-License-Identifier: GPL-3.0-only
 pragma Singleton
 import QtQuick
@@ -11,69 +11,68 @@ QtObject {
     property bool reducedTransparency: false
     property bool reducedMotion: false
 
-    // Adaptive glass surfaces
-    readonly property color desktopBg: darkMode ? "#060B18" : "#DCE5F2"
+    // Translucent frosted glass surfaces
+    readonly property color desktopBg: darkMode ? "#091026" : "#DCE6F5"
     readonly property color menuBarBg: reducedTransparency
-        ? (darkMode ? "#111622" : "#F3F6FA")
-        : (darkMode ? "#B8121726" : "#CCF5F7FB")
-    readonly property color menuBarBorder: darkMode ? "#26FFFFFF" : "#1A0F172A"
+        ? (darkMode ? "#151924" : "#F5F7FB")
+        : (darkMode ? "#7A0D1324" : "#A6FFFFFF")
+    readonly property color menuBarBorder: darkMode ? "#26FFFFFF" : "#180F172A"
 
     readonly property color windowBg: reducedTransparency
-        ? (darkMode ? "#181C26" : "#F8FAFC")
-        : (darkMode ? "#EB161B28" : "#F0FAFBFE")
+        ? (darkMode ? "#1A1E28" : "#F8FAFC")
+        : (darkMode ? "#DA151926" : "#E6FFFFFF")
     readonly property color sidebarBg: reducedTransparency
-        ? (darkMode ? "#121620" : "#EEF2F7")
-        : (darkMode ? "#C40F1420" : "#D6EAEFF6")
-    readonly property color cardBg: darkMode ? "#1FFFFFFF" : "#CCFFFFFF"
-    readonly property color cardBgHover: darkMode ? "#2BFFFFFF" : "#EEFFFFFF"
-    readonly property color controlBg: darkMode ? "#22FFFFFF" : "#140F172A"
-    readonly property color controlBgHover: darkMode ? "#30FFFFFF" : "#220F172A"
+        ? (darkMode ? "#141822" : "#EDF1F7")
+        : (darkMode ? "#99101420" : "#B8EDF2F9")
+    readonly property color cardBg: darkMode ? "#16FFFFFF" : "#B8FFFFFF"
+    readonly property color cardBgHover: darkMode ? "#24FFFFFF" : "#E0FFFFFF"
+    readonly property color controlBg: darkMode ? "#20FFFFFF" : "#120F172A"
+    readonly property color controlBgHover: darkMode ? "#30FFFFFF" : "#1F0F172A"
 
     readonly property color dockBg: reducedTransparency
-        ? (darkMode ? "#171B26" : "#EEF2F7")
-        : (darkMode ? "#88151B2C" : "#9EFFFFFF")
-    readonly property color dockBorder: darkMode ? "#38FFFFFF" : "#66FFFFFF"
-    readonly property color specularHighlight: darkMode ? "#42FFFFFF" : "#AAFFFFFF"
+        ? (darkMode ? "#1B202E" : "#EDF2F8")
+        : (darkMode ? "#66141A2E" : "#7AFFFFFF")
+    readonly property color dockBorder: darkMode ? "#40FFFFFF" : "#80FFFFFF"
+    readonly property color specularHighlight: darkMode ? "#4AFFFFFF" : "#CCFFFFFF"
 
-    readonly property color border: darkMode ? "#24FFFFFF" : "#1F0F172A"
-    readonly property color borderStrong: darkMode ? "#3BFFFFFF" : "#330F172A"
-    readonly property color shadow: darkMode ? "#88000000" : "#360F172A"
+    readonly property color border: darkMode ? "#22FFFFFF" : "#1A0F172A"
+    readonly property color borderStrong: darkMode ? "#38FFFFFF" : "#2E0F172A"
+    readonly property color shadow: darkMode ? "#99000000" : "#300F172A"
 
-    // Typography hierarchy
-    readonly property color text: darkMode ? "#F5F7FC" : "#0F172A"
-    readonly property color textMuted: darkMode ? "#A8B2C6" : "#475569"
-    readonly property color textDim: darkMode ? "#7B8599" : "#64748B"
+    // Clean, calm typography hierarchy
+    readonly property color text: darkMode ? "#F8FAFC" : "#0F172A"
+    readonly property color textMuted: darkMode ? "#B6C0D2" : "#475569"
+    readonly property color textDim: darkMode ? "#828DA3" : "#64748B"
 
-    // Semantic accents (0: Sapphire, 1: Cyan, 2: Indigo, 3: Emerald)
+    // Semantic accents
     readonly property color accent: ["#0A84FF", "#32ADE6", "#5E5CE6", "#30D158"][clamp(accentIndex, 0, 3)]
-    readonly property color accentSoft: ["#2E0A84FF", "#2E32ADE6", "#2E5E5CE6", "#2E30D158"][clamp(accentIndex, 0, 3)]
+    readonly property color accentSoft: ["#380A84FF", "#3432ADE6", "#385E5CE6", "#3430D158"][clamp(accentIndex, 0, 3)]
     readonly property color accentText: "#FFFFFF"
 
-    // Classic refined semantic status colors
+    // Quiet semantic colors
     readonly property color ok: darkMode ? "#30D158" : "#248A3D"
-    readonly property color okSoft: darkMode ? "#2930D158" : "#22248A3D"
+    readonly property color okSoft: darkMode ? "#2430D158" : "#1F248A3D"
     readonly property color warn: darkMode ? "#FF9F0A" : "#C96A00"
-    readonly property color warnSoft: darkMode ? "#2BFF9F0A" : "#22FF9F0A"
+    readonly property color warnSoft: darkMode ? "#26FF9F0A" : "#1FFF9F0A"
     readonly property color danger: darkMode ? "#FF453A" : "#D70015"
-    readonly property color dangerSoft: darkMode ? "#2BFF453A" : "#20D70015"
+    readonly property color dangerSoft: darkMode ? "#24FF453A" : "#1DD70015"
     readonly property color vmPurple: darkMode ? "#BF5AF2" : "#8944AB"
-    readonly property color vmPurpleSoft: darkMode ? "#2BBF5AF2" : "#228944AB"
+    readonly property color vmPurpleSoft: darkMode ? "#24BF5AF2" : "#1F8944AB"
 
-    // Window traffic-light tones
+    // Classic traffic-light window controls
     readonly property color trafficClose: "#FF5F57"
     readonly property color trafficMin: "#FEBC2E"
     readonly property color trafficZoom: "#28C840"
     readonly property color trafficInactive: darkMode ? "#4D5566" : "#CBD5E1"
 
-    // Metrics (macOS proportions)
-    readonly property int menuBarHeight: 30
-    readonly property int dockHeight: 68
-    readonly property int titleBarHeight: 40
-    readonly property int windowRadius: 16
+    // Proportions
+    readonly property int menuBarHeight: 28
+    readonly property int dockHeight: 74
+    readonly property int titleBarHeight: 44
+    readonly property int windowRadius: 18
     readonly property int panelRadius: 14
-    readonly property int cardRadius: 11
+    readonly property int cardRadius: 12
 
-    // Spacing grid
     readonly property int sp1: 4
     readonly property int sp2: 8
     readonly property int sp3: 12
@@ -81,10 +80,9 @@ QtObject {
     readonly property int sp5: 20
     readonly property int sp6: 24
 
-    // Motion
-    readonly property int motionFast: reducedMotion ? 0 : 140
-    readonly property int motionNormal: reducedMotion ? 0 : 220
-    readonly property int motionSlow: reducedMotion ? 0 : 340
+    readonly property int motionFast: reducedMotion ? 0 : 150
+    readonly property int motionNormal: reducedMotion ? 0 : 260
+    readonly property int motionSlow: reducedMotion ? 0 : 420
 
     readonly property string uiFont: "Inter"
     readonly property string monoFont: "JetBrains Mono"

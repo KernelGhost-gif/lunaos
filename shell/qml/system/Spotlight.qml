@@ -28,13 +28,13 @@ Item {
     }
 
     readonly property var entries: [
-        { id: "privacy", title: "Privacy & Trust Center", sub: "Active grants, egress broker & sandboxes", badge: "Security", icon: "../assets/icons/shield.svg", color: "#30D158" },
-        { id: "files", title: "Files", sub: "Scoped home view & proxied descriptors", badge: "App", icon: "../assets/icons/folder.svg", color: "#0A84FF" },
-        { id: "terminal", title: "Terminal", sub: "Sandboxed user shell", badge: "App", icon: "../assets/icons/terminal.svg", color: "#334155" },
-        { id: "settings", title: "System Settings", sub: "Appearance, wallpapers & accessibility", badge: "Prefs", icon: "../assets/icons/settings.svg", color: "#64748B" },
-        { id: "about", title: "About LunaOS", sub: "Architecture, kernel posture & boot slot", badge: "Info", icon: "../assets/icons/info.svg", color: "#5E5CE6" },
-        { id: "__prompt", title: "Test Permission Prompt", sub: "Preview luna-portald camera grant dialog", badge: "Broker", icon: "../assets/icons/lock.svg", color: "#FF9F0A" },
-        { id: "__theme", title: "Toggle Light / Dark Mode", sub: "Switch between dark glass and light frosted mode", badge: "Theme", icon: "../assets/icons/settings.svg", color: "#0A84FF" }
+        { id: "privacy", title: "Privacy", sub: "App permissions & activity", badge: "Settings", icon: "../assets/app-icons/privacy.svg" },
+        { id: "files", title: "Files", sub: "Browse documents & folders", badge: "App", icon: "../assets/app-icons/files.svg" },
+        { id: "terminal", title: "Terminal", sub: "Command line shell", badge: "App", icon: "../assets/app-icons/terminal.svg" },
+        { id: "settings", title: "Settings", sub: "Appearance & wallpaper", badge: "Prefs", icon: "../assets/app-icons/settings.svg" },
+        { id: "about", title: "About LunaOS", sub: "Version & system details", badge: "Info", icon: "../assets/app-icons/about.svg" },
+        { id: "__prompt", title: "New Permission Request", sub: "Preview camera access dialog", badge: "Preview", icon: "../assets/app-icons/lock.svg" },
+        { id: "__theme", title: "Toggle Light / Dark Mode", sub: "Switch desktop appearance", badge: "Theme", icon: "../assets/app-icons/settings.svg" }
     ]
 
     function filteredEntries() {
@@ -143,7 +143,7 @@ Item {
                                 width: 32
                                 height: 32
                                 source: modelData.icon
-                                backgroundColor: modelData.color
+                                fullArtwork: true
                             }
 
                             Column {

@@ -1,4 +1,4 @@
-// LunaOS Privacy & Security Center (macOS System Settings-style sidebar)
+// Calm, Understated Privacy Preferences Window (zero jargon, generous spacing)
 // SPDX-License-Identifier: GPL-3.0-only
 import QtQuick
 import QtQuick.Controls
@@ -8,65 +8,55 @@ import LunaOS
 Item {
     id: root
     property var desktop
-    property string activeSection: "grants" // grants, egress, sandboxes, audit
+    property string activeSection: "permissions" // permissions, network, activity
 
     RowLayout {
         anchors.fill: parent
         spacing: 0
 
-        // Translucent left sidebar
+        // Soft translucent sidebar
         Rectangle {
-            Layout.preferredWidth: 214
+            Layout.preferredWidth: 196
             Layout.fillHeight: true
             color: Theme.sidebarBg
 
             ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: 12
-                spacing: 4
-
-                Text {
-                    text: "PRIVACY & SECURITY"
-                    font.family: Theme.uiFont
-                    font.pixelSize: 10
-                    font.weight: Font.Bold
-                    color: Theme.textDim
-                    leftPadding: 10
-                    bottomPadding: 4
-                }
+                spacing: 3
 
                 Repeater {
                     model: [
-                        { id: "grants", label: "Active Grants", icon: "lock" },
-                        { id: "egress", label: "Network Egress", icon: "wifi" },
-                        { id: "sandboxes", label: "Sandboxes", icon: "shield" },
-                        { id: "audit", label: "Audit Log", icon: "terminal" }
+                        { id: "permissions", label: "Permissions", icon: "../assets/app-icons/privacy.svg" },
+                        { id: "network", label: "Network", icon: "../assets/app-icons/search.svg" },
+                        { id: "activity", label: "Activity", icon: "../assets/app-icons/terminal.svg" }
                     ]
                     delegate: Rectangle {
                         Layout.fillWidth: true
-                        height: 34
-                        radius: 8
+                        height: 36
+                        radius: 9
                         color: root.activeSection === modelData.id ? Theme.accentSoft : (navHover.hovered ? Theme.controlBg : "transparent")
+                        Behavior on color { ColorAnimation { duration: Theme.motionFast } }
 
                         RowLayout {
                             anchors.fill: parent
-                            anchors.leftMargin: 10
-                            anchors.rightMargin: 10
-                            spacing: 9
+                            anchors.leftMargin: 9
+                            anchors.rightMargin: 9
+                            spacing: 10
 
-                            Image {
-                                width: 14
-                                height: 14
-                                source: "image://lunaos-icons/" + modelData.icon
-                                smooth: true
+                            AppIcon {
+                                width: 20
+                                height: 20
+                                source: modelData.icon
+                                fullArtwork: true
                             }
                             Text {
                                 Layout.fillWidth: true
                                 text: modelData.label
                                 font.family: Theme.uiFont
-                                font.pixelSize: 12
-                                font.weight: root.activeSection === modelData.id ? Font.DemiBold : Font.Medium
-                                color: root.activeSection === modelData.id ? Theme.accent : Theme.text
+                                font.pixelSize: 13
+                                font.weight: root.activeSection === modelData.id ? Font.DemiBold : Font.Normal
+                                color: Theme.text
                             }
                         }
 
@@ -76,26 +66,6 @@ Item {
                 }
 
                 Item { Layout.fillHeight: true }
-
-                GlassPanel {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 68
-                    panelRadius: 11
-
-                    ColumnLayout {
-                        anchors.fill: parent
-                        anchors.margins: 10
-                        spacing: 3
-                        Text { text: "Kernel Posture"; color: Theme.ok; font.pixelSize: 11; font.weight: Font.Bold }
-                        Text {
-                            Layout.fillWidth: true
-                            text: "SELinux · Landlock ABI 5 · seccomp strict-desktop-v1"
-                            color: Theme.textMuted
-                            font.pixelSize: 10
-                            wrapMode: Text.WordWrap
-                        }
-                    }
-                }
             }
 
             Rectangle {
@@ -104,14 +74,15 @@ Item {
                 anchors.bottom: parent.bottom
                 width: 1
                 color: Theme.border
+                opacity: 0.65
             }
         }
 
-        // Main content area
+        // Spacious main content
         Flickable {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            contentHeight: contentCol.implicitHeight + 40
+            contentHeight: contentCol.implicitHeight + 44
             clip: true
             boundsBehavior: Flickable.StopAtBounds
 
@@ -119,254 +90,255 @@ Item {
 
             ColumnLayout {
                 id: contentCol
-                width: parent.width - 40
-                x: 20
-                y: 18
-                spacing: 14
+                width: parent.width - 48
+                x: 24
+                y: 22
+                spacing: 16
 
-                // Header
+                // Clean, uncrowded header
                 RowLayout {
                     Layout.fillWidth: true
+                    spacing: 16
+
                     ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 2
+                        spacing: 3
+
                         Text {
-                            text: root.activeSection === "grants" ? "Active Capability Grants"
-                                 : root.activeSection === "egress" ? "Network Egress Rules"
-                                 : root.activeSection === "sandboxes" ? "App Sandbox Instances"
-                                 : "Broker Audit Log"
+                            text: root.activeSection === "permissions" ? "Permissions"
+                                 : root.activeSection === "network" ? "Network"
+                                 : "Activity"
                             font.family: Theme.uiFont
-                            font.pixelSize: 20
+                            font.pixelSize: 22
                             font.weight: Font.Bold
                             color: Theme.text
                         }
                         Text {
-                            text: root.activeSection === "grants" ? "Revoking closes the broker-proxied channel immediately (sample data)."
-                                 : root.activeSection === "egress" ? "Exact-host, exact-port, IP-pinned policy modeled on luna-egressd."
-                                 : root.activeSection === "sandboxes" ? "One app, one UID, one cgroup v2, no silent tier downgrade."
-                                 : "Append-only view of grant, denial, revocation, and egress events."
+                            Layout.fillWidth: true
+                            wrapMode: Text.WordWrap
+                            text: root.activeSection === "permissions"
+                                ? "Apps that currently have access to your devices or files."
+                                : root.activeSection === "network"
+                                ? "Apps only connect to addresses they have permission to reach."
+                                : "Recent permission and connection events."
                             font.family: Theme.uiFont
-                            font.pixelSize: 12
+                            font.pixelSize: 13
                             color: Theme.textMuted
                         }
                     }
 
                     Rectangle {
-                        visible: root.activeSection === "grants"
-                        width: 118
+                        visible: root.activeSection === "permissions"
+                        Layout.alignment: Qt.AlignVCenter
+                        width: 108
                         height: 30
                         radius: 8
-                        color: Theme.accent
+                        color: reqHover.hovered ? Qt.lighter(Theme.accent, 1.12) : Theme.accent
+                        Behavior on color { ColorAnimation { duration: Theme.motionFast } }
                         Text {
                             anchors.centerIn: parent
-                            text: "Test Prompt"
+                            text: "New Request"
                             color: "#FFFFFF"
+                            font.family: Theme.uiFont
                             font.pixelSize: 12
                             font.weight: Font.DemiBold
                         }
-                        HoverHandler { cursorShape: Qt.PointingHandCursor }
+                        HoverHandler { id: reqHover; cursorShape: Qt.PointingHandCursor }
                         TapHandler { onTapped: { if (root.desktop) root.desktop.promptOpen = true } }
                     }
                 }
 
-                // GRANTS LIST
-                ColumnLayout {
+                // PERMISSIONS (calm grouped list like macOS System Settings)
+                GlassPanel {
                     Layout.fillWidth: true
-                    visible: root.activeSection === "grants"
-                    spacing: 8
+                    Layout.preferredHeight: grantCol.implicitHeight
+                    visible: root.activeSection === "permissions"
+                    panelRadius: 13
 
-                    Repeater {
-                        model: broker
-                        delegate: GlassPanel {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 68
-                            panelRadius: Theme.cardRadius
-                            opacity: model.status === "Revoked" ? 0.62 : 1.0
+                    ColumnLayout {
+                        id: grantCol
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        spacing: 0
 
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: 12
-                                anchors.rightMargin: 12
-                                spacing: 12
-
-                                AppIcon {
-                                    width: 38
-                                    height: 38
-                                    source: model.resourceKind === "microphone" || model.resourceKind === "screen"
-                                        ? "../assets/icons/camera.svg"
-                                        : model.resourceKind === "file" ? "../assets/icons/folder.svg"
-                                        : "../assets/icons/lock.svg"
-                                    backgroundColor: model.tier === "microvm" ? "#0A84FF" : "#30D158"
-                                }
-
-                                ColumnLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 2
-
-                                    RowLayout {
-                                        spacing: 6
-                                        Text { text: model.appName; color: Theme.text; font.pixelSize: 13; font.weight: Font.DemiBold }
-                                        StatusPill { text: model.tier; tone: model.tier === "microvm" ? "vm" : "accent" }
-                                        StatusPill { text: model.verified ? "Verified" : "Unverified"; tone: model.verified ? "ok" : "warn" }
-                                        StatusPill { visible: model.capturing && model.status === "Active"; text: "Live"; tone: "warn" }
-                                    }
-
-                                    Text {
-                                        text: model.resource
-                                        color: Theme.textMuted
-                                        font.pixelSize: 12
-                                    }
-                                    Text {
-                                        text: model.appId + " · " + model.digest + " · " + model.scope + " · pid " + model.pid
-                                        color: Theme.textDim
-                                        font.family: Theme.monoFont
-                                        font.pixelSize: 10
-                                        elide: Text.ElideRight
-                                        Layout.fillWidth: true
-                                    }
-                                }
-
-                                Rectangle {
-                                    visible: model.status === "Active"
-                                    width: 68
-                                    height: 28
-                                    radius: 7
-                                    color: Theme.dangerSoft
-                                    border.color: Theme.danger
-                                    border.width: 0.8
-                                    Text { anchors.centerIn: parent; text: "Revoke"; color: Theme.danger; font.pixelSize: 12; font.weight: Font.DemiBold }
-                                    HoverHandler { cursorShape: Qt.PointingHandCursor }
-                                    TapHandler { onTapped: broker.revokeGrant(model.grantId) }
-                                }
-
-                                StatusPill {
-                                    visible: model.status !== "Active"
-                                    text: model.status
-                                    tone: "danger"
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // EGRESS RULES
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    visible: root.activeSection === "egress"
-                    spacing: 8
-
-                    Repeater {
-                        model: broker.egressRules
-                        delegate: GlassPanel {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 58
-                            panelRadius: Theme.cardRadius
-
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: 14
-                                anchors.rightMargin: 14
-                                spacing: 12
-
-                                ColumnLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 2
-                                    Text { text: modelData.app; color: Theme.text; font.family: Theme.monoFont; font.pixelSize: 12; font.weight: Font.DemiBold }
-                                    Text { text: modelData.endpoint + " · " + modelData.pin; color: Theme.textMuted; font.pixelSize: 11 }
-                                }
-                                StatusPill { text: modelData.allowed ? "Allowlisted" : "Denied"; tone: modelData.allowed ? "ok" : "danger" }
-                            }
-                        }
-                    }
-                }
-
-                // SANDBOXES
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    visible: root.activeSection === "sandboxes"
-                    spacing: 8
-
-                    Repeater {
-                        model: broker.sandboxes
-                        delegate: GlassPanel {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 84
-                            panelRadius: Theme.cardRadius
-
-                            ColumnLayout {
-                                anchors.fill: parent
-                                anchors.margins: 12
-                                spacing: 6
+                        Repeater {
+                            model: broker
+                            delegate: Item {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 68
 
                                 RowLayout {
-                                    Layout.fillWidth: true
-                                    Text { text: modelData.name; color: Theme.text; font.pixelSize: 13; font.weight: Font.DemiBold }
-                                    Text { text: modelData.appId; color: Theme.textDim; font.family: Theme.monoFont; font.pixelSize: 10 }
-                                    Item { Layout.fillWidth: true }
-                                    StatusPill { text: modelData.tier; tone: modelData.tier === "microvm" ? "vm" : "accent" }
-                                }
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 14
+                                    anchors.rightMargin: 14
+                                    spacing: 13
 
-                                Text {
-                                    text: "SELinux: " + modelData.domain + "  ·  seccomp: " + modelData.seccomp + "  ·  Landlock: " + modelData.landlock + "  ·  net: " + modelData.net
-                                    color: Theme.textMuted
-                                    font.family: Theme.monoFont
-                                    font.pixelSize: 10
-                                    elide: Text.ElideRight
-                                    Layout.fillWidth: true
-                                }
+                                    AppIcon {
+                                        width: 38
+                                        height: 38
+                                        fullArtwork: true
+                                        source: model.resourceKind === "microphone"
+                                            ? "../assets/app-icons/music.svg"
+                                            : model.resourceKind === "screen"
+                                            ? "../assets/app-icons/photos.svg"
+                                            : model.resourceKind === "file"
+                                            ? "../assets/app-icons/files.svg"
+                                            : model.resourceKind === "clipboard"
+                                            ? "../assets/app-icons/notes.svg"
+                                            : "../assets/app-icons/lock.svg"
+                                    }
 
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 10
-                                    Rectangle {
+                                    ColumnLayout {
                                         Layout.fillWidth: true
-                                        height: 5
-                                        radius: 3
-                                        color: Theme.controlBg
-                                        Rectangle {
-                                            height: parent.height
-                                            width: parent.width * modelData.memRatio
-                                            radius: 3
-                                            color: Theme.accent
+                                        spacing: 2
+
+                                        RowLayout {
+                                            spacing: 7
+                                            Text {
+                                                text: model.appName
+                                                color: Theme.text
+                                                font.family: Theme.uiFont
+                                                font.pixelSize: 13
+                                                font.weight: Font.DemiBold
+                                            }
+                                            Rectangle {
+                                                visible: model.capturing && model.status === "Active"
+                                                width: 7; height: 7; radius: 3.5
+                                                color: "#FF9F0A"
+                                            }
+                                        }
+
+                                        Text {
+                                            text: model.resource
+                                            color: Theme.textMuted
+                                            font.family: Theme.uiFont
+                                            font.pixelSize: 12
                                         }
                                     }
-                                    Text { text: modelData.mem; color: Theme.textDim; font.family: Theme.monoFont; font.pixelSize: 10 }
+
+                                    Text {
+                                        visible: model.status === "Active"
+                                        text: model.scope === "Once" ? "Once" : "This session"
+                                        color: Theme.textDim
+                                        font.family: Theme.uiFont
+                                        font.pixelSize: 11
+                                    }
+
+                                    Rectangle {
+                                        visible: model.status === "Active"
+                                        width: 64
+                                        height: 27
+                                        radius: 7
+                                        color: stopHover.hovered ? Theme.danger : Theme.controlBg
+                                        Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: model.capturing ? "Stop" : "Remove"
+                                            color: stopHover.hovered ? "#FFFFFF" : Theme.text
+                                            font.family: Theme.uiFont
+                                            font.pixelSize: 12
+                                            font.weight: Font.Medium
+                                        }
+                                        HoverHandler { id: stopHover; cursorShape: Qt.PointingHandCursor }
+                                        TapHandler { onTapped: broker.revokeGrant(model.grantId) }
+                                    }
+
+                                    Text {
+                                        visible: model.status !== "Active"
+                                        text: "Off"
+                                        color: Theme.textDim
+                                        font.family: Theme.uiFont
+                                        font.pixelSize: 12
+                                    }
+                                }
+
+                                // Subtle row hairline
+                                Rectangle {
+                                    visible: index < broker.rowCount() - 1
+                                    anchors.left: parent.left
+                                    anchors.leftMargin: 65
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: 14
+                                    anchors.bottom: parent.bottom
+                                    height: 1
+                                    color: Theme.border
+                                    opacity: 0.6
                                 }
                             }
                         }
                     }
                 }
 
-                // AUDIT LOG
-                ColumnLayout {
+                // NETWORK
+                GlassPanel {
                     Layout.fillWidth: true
-                    visible: root.activeSection === "audit"
-                    spacing: 6
+                    Layout.preferredHeight: netCol.implicitHeight
+                    visible: root.activeSection === "network"
+                    panelRadius: 13
 
-                    Repeater {
-                        model: broker.auditEvents
-                        delegate: GlassPanel {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 54
-                            panelRadius: 10
+                    ColumnLayout {
+                        id: netCol
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        spacing: 0
 
-                            ColumnLayout {
-                                anchors.fill: parent
-                                anchors.margins: 10
-                                spacing: 2
+                        Repeater {
+                            model: broker.egressRules
+                            delegate: Item {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 58
+
                                 RowLayout {
-                                    Layout.fillWidth: true
-                                    StatusPill { text: modelData.event; tone: modelData.tone }
-                                    Item { Layout.fillWidth: true }
-                                    Text { text: modelData.time; color: Theme.textDim; font.family: Theme.monoFont; font.pixelSize: 10 }
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 16
+                                    anchors.rightMargin: 16
+                                    spacing: 12
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 2
+                                        Text { text: modelData.app; color: Theme.text; font.pixelSize: 13; font.weight: Font.DemiBold }
+                                        Text { text: modelData.endpoint; color: Theme.textMuted; font.pixelSize: 12 }
+                                    }
+                                    StatusPill { text: modelData.allowed ? "Allowed" : "Offline"; tone: modelData.allowed ? "ok" : "neutral" }
                                 }
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: modelData.detail
-                                    color: Theme.textMuted
-                                    font.family: Theme.monoFont
-                                    font.pixelSize: 10
-                                    elide: Text.ElideRight
+                            }
+                        }
+                    }
+                }
+
+                // ACTIVITY
+                GlassPanel {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: actCol.implicitHeight
+                    visible: root.activeSection === "activity"
+                    panelRadius: 13
+
+                    ColumnLayout {
+                        id: actCol
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        spacing: 0
+
+                        Repeater {
+                            model: broker.auditEvents
+                            delegate: Item {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 56
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 16
+                                    anchors.rightMargin: 16
+                                    spacing: 12
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 2
+                                        Text { text: modelData.event; color: Theme.text; font.pixelSize: 12; font.weight: Font.DemiBold }
+                                        Text { Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.detail; color: Theme.textMuted; font.pixelSize: 11 }
+                                    }
+                                    Text { text: modelData.time; color: Theme.textDim; font.family: Theme.monoFont; font.pixelSize: 11 }
                                 }
                             }
                         }

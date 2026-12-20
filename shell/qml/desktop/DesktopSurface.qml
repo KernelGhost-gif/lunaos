@@ -9,18 +9,18 @@ Item {
     property var activeApps: []
     property var externalWindowModel
     property int nextWindowZ: 20
-    property string activeTitle: "Privacy Center"
+    property string activeTitle: "Privacy"
     property bool spotlightOpen: false
     property bool controlCenterOpen: false
     property bool promptOpen: false
 
     function appSpec(appId) {
         const specs = {
-            "privacy": { title: "Privacy & Security", subtitle: "luna-portald", icon: "../assets/icons/shield.svg", component: privacyPage, w: 840, h: 590 },
-            "files": { title: "Files", subtitle: "Scoped View", icon: "../assets/icons/folder.svg", component: filesPage, w: 820, h: 540 },
-            "terminal": { title: "Terminal", subtitle: "sandboxed", icon: "../assets/icons/terminal.svg", component: terminalPage, w: 740, h: 480 },
-            "settings": { title: "System Settings", subtitle: "", icon: "../assets/icons/settings.svg", component: settingsPage, w: 780, h: 540 },
-            "about": { title: "About LunaOS", subtitle: "", icon: "../assets/icons/info.svg", component: aboutPage, w: 440, h: 430 }
+            "privacy": { title: "Privacy", subtitle: "", icon: "../assets/app-icons/privacy.svg", component: privacyPage, w: 780, h: 520 },
+            "files": { title: "Files", subtitle: "", icon: "../assets/app-icons/files.svg", component: filesPage, w: 780, h: 500 },
+            "terminal": { title: "Terminal", subtitle: "", icon: "../assets/app-icons/terminal.svg", component: terminalPage, w: 700, h: 460 },
+            "settings": { title: "Settings", subtitle: "", icon: "../assets/app-icons/settings.svg", component: settingsPage, w: 740, h: 500 },
+            "about": { title: "About LunaOS", subtitle: "", icon: "../assets/app-icons/about.svg", component: aboutPage, w: 360, h: 390 }
         }
         return specs[appId]
     }

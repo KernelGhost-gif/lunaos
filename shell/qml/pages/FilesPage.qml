@@ -89,10 +89,10 @@ RowLayout {
                             spacing: 6
                             AppIcon {
                                 anchors.horizontalCenter: parent.horizontalCenter
-                                width: 42
-                                height: 42
-                                source: "../assets/icons/folder.svg"
-                                backgroundColor: "#0A84FF"
+                                width: 46
+                                height: 46
+                                source: "../assets/app-icons/files.svg"
+                                fullArtwork: true
                             }
                             Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.name; color: Theme.text; font.pixelSize: 12; font.weight: Font.Medium }
                             Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.kind; color: Theme.textDim; font.pixelSize: 10 }

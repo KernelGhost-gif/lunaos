@@ -16,6 +16,7 @@ qt_add_executable(lunaos-desktop)
 set_source_files_properties(qml/theme/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
 file(GLOB LUNAOS_ICON_FILES RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS "qml/assets/icons/*.svg")
+file(GLOB LUNAOS_APP_ICON_FILES RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS "qml/assets/app-icons/*.svg")
 file(GLOB LUNAOS_WALLPAPER_FILES RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS "qml/assets/wallpapers/*.svg")
 
 qt_add_qml_module(lunaos-desktop
@@ -27,6 +28,7 @@ qt_add_qml_module(lunaos-desktop
         qml/theme/Theme.qml
         qml/components/AppIcon.qml
         qml/components/GlassPanel.qml
+        qml/components/WindowShadow.qml
         qml/components/TrafficLights.qml
         qml/components/StatusPill.qml
         qml/components/BootSplash.qml
@@ -47,6 +49,7 @@ qt_add_qml_module(lunaos-desktop
     RESOURCES
         qml/assets/lunaos-mark.svg
         ${LUNAOS_WALLPAPER_FILES}
+        ${LUNAOS_APP_ICON_FILES}
         ${LUNAOS_ICON_FILES}
     SOURCES
         src/main.cpp

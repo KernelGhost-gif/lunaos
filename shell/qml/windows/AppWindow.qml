@@ -1,4 +1,4 @@
-// Rounded macOS-style Application Window with Left-Aligned Traffic Lights
+// Rounded Glass Application Window with Multi-layer Elevation & Spring Motion
 // SPDX-License-Identifier: GPL-3.0-only
 import QtQuick
 import LunaOS
@@ -25,7 +25,7 @@ Item {
     signal closed()
 
     opacity: 0
-    scale: 0.94
+    scale: 0.93
     visible: !minimized && opacity > 0.01
 
     function activateWindow() {
@@ -34,47 +34,28 @@ Item {
         scale = 1
         activated()
     }
-    function minimizeWindow() {
-        minimized = true
-    }
+    function minimizeWindow() { minimized = true }
     function toggleMaximize() {
         if (!maximized && parent) {
-            restoreX = x
-            restoreY = y
-            restoreWidth = width
-            restoreHeight = height
-            x = 8
-            y = 8
-            width = parent.width - 16
-            height = parent.height - 16
-            maximized = true
+            restoreX = x; restoreY = y; restoreWidth = width; restoreHeight = height
+            x = 8; y = 8; width = parent.width - 16; height = parent.height - 16; maximized = true
         } else {
-            x = restoreX
-            y = restoreY
-            width = restoreWidth
-            height = restoreHeight
-            maximized = false
+            x = restoreX; y = restoreY; width = restoreWidth; height = restoreHeight; maximized = false
         }
     }
-    function closeWindow() {
-        closeAnimation.start()
-    }
+    function closeWindow() { closeAnimation.start() }
 
     Component.onCompleted: openAnimation.start()
 
-    // Layered soft shadow
-    Rectangle {
+    // Soft multi-layer ambient elevation shadow
+    WindowShadow {
         anchors.fill: parent
-        anchors.margins: -14
-        anchors.topMargin: -6
-        radius: Theme.windowRadius + 14
-        color: Theme.shadow
-        opacity: root.active ? 0.56 : 0.26
-        z: -2
-        Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
+        shadowRadius: Theme.windowRadius
+        intensity: root.active ? (luna.darkMode ? 1.15 : 0.65) : (luna.darkMode ? 0.55 : 0.30)
+        Behavior on intensity { NumberAnimation { duration: Theme.motionNormal } }
     }
 
-    // Window body
+    // Main frosted glass window container
     Rectangle {
         anchors.fill: parent
         radius: Theme.windowRadius
@@ -83,20 +64,22 @@ Item {
         border.width: 1
         clip: true
 
-        // Top specular rim
+        // Subtle inner top specular reflection
         Rectangle {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
-            anchors.leftMargin: 16
-            anchors.rightMargin: 16
-            anchors.topMargin: 1
-            height: 1
-            color: Theme.specularHighlight
-            z: 5
+            anchors.margins: 1
+            height: 46
+            radius: Theme.windowRadius - 1
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: luna.darkMode ? "#16FFFFFF" : "#30FFFFFF" }
+                GradientStop { position: 1.0; color: "#00FFFFFF" }
+            }
+            z: 2
         }
 
-        // Unified translucent title bar
+        // Unified title bar
         Rectangle {
             id: titleBar
             anchors.left: parent.left
@@ -104,10 +87,11 @@ Item {
             anchors.top: parent.top
             height: Theme.titleBarHeight
             color: "transparent"
+            z: 3
 
             TrafficLights {
                 anchors.left: parent.left
-                anchors.leftMargin: 14
+                anchors.leftMargin: 16
                 anchors.verticalCenter: parent.verticalCenter
                 active: root.active
                 onCloseClicked: root.closeWindow()
@@ -115,25 +99,13 @@ Item {
                 onZoomClicked: root.toggleMaximize()
             }
 
-            Row {
+            Text {
                 anchors.centerIn: parent
-                spacing: 7
-
-                Text {
-                    text: root.title
-                    font.family: Theme.uiFont
-                    font.pixelSize: 13
-                    font.weight: Font.DemiBold
-                    color: root.active ? Theme.text : Theme.textMuted
-                }
-                Text {
-                    visible: root.subtitle.length > 0
-                    text: root.subtitle
-                    font.family: Theme.monoFont
-                    font.pixelSize: 10
-                    color: Theme.textDim
-                    anchors.verticalCenter: parent.verticalCenter
-                }
+                text: root.title
+                font.family: Theme.uiFont
+                font.pixelSize: 13
+                font.weight: Font.DemiBold
+                color: root.active ? Theme.text : Theme.textMuted
             }
 
             Rectangle {
@@ -142,6 +114,7 @@ Item {
                 anchors.bottom: parent.bottom
                 height: 1
                 color: Theme.border
+                opacity: 0.65
             }
 
             DragHandler {
@@ -175,7 +148,7 @@ Item {
         }
     }
 
-    // Bottom-right corner resize handle
+    // Bottom-right resize grip
     Item {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
@@ -197,7 +170,7 @@ Item {
                 if (active && root.parent) {
                     const maxW = Math.max(360, root.parent.width - root.x)
                     const maxH = Math.max(260, root.parent.height - root.y)
-                    root.width = Theme.clamp(root.resizeStartWidth + translation.x, 460, maxW)
+                    root.width = Theme.clamp(root.resizeStartWidth + translation.x, 420, maxW)
                     root.height = Theme.clamp(root.resizeStartHeight + translation.y, 320, maxH)
                 }
             }
@@ -207,7 +180,7 @@ Item {
     ParallelAnimation {
         id: openAnimation
         NumberAnimation { target: root; property: "opacity"; to: 1; duration: Theme.motionNormal; easing.type: Easing.OutCubic }
-        NumberAnimation { target: root; property: "scale"; to: 1; duration: Theme.motionNormal; easing.type: Easing.OutBack }
+        NumberAnimation { target: root; property: "scale"; to: 1; duration: Theme.motionSlow; easing.type: Easing.OutBack; easing.overshoot: 1.08 }
     }
     ParallelAnimation {
         id: closeAnimation
@@ -216,8 +189,8 @@ Item {
         onFinished: root.closed()
     }
 
-    Behavior on x { enabled: root.maximized; NumberAnimation { duration: Theme.motionNormal; easing.type: Easing.OutCubic } }
-    Behavior on y { enabled: root.maximized; NumberAnimation { duration: Theme.motionNormal; easing.type: Easing.OutCubic } }
-    Behavior on width { enabled: root.maximized; NumberAnimation { duration: Theme.motionNormal; easing.type: Easing.OutCubic } }
-    Behavior on height { enabled: root.maximized; NumberAnimation { duration: Theme.motionNormal; easing.type: Easing.OutCubic } }
+    Behavior on x { enabled: root.maximized; NumberAnimation { duration: Theme.motionNormal; easing.type: Easing.OutQuint } }
+    Behavior on y { enabled: root.maximized; NumberAnimation { duration: Theme.motionNormal; easing.type: Easing.OutQuint } }
+    Behavior on width { enabled: root.maximized; NumberAnimation { duration: Theme.motionNormal; easing.type: Easing.OutQuint } }
+    Behavior on height { enabled: root.maximized; NumberAnimation { duration: Theme.motionNormal; easing.type: Easing.OutQuint } }
 }

@@ -1,35 +1,57 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
   <defs>
-    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#050B1E"/>
-      <stop offset="48%" stop-color="#0D1F4F"/>
-      <stop offset="100%" stop-color="#1E1B4B"/>
+    <linearGradient id="base" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0C1438"/>
+      <stop offset="45%" stop-color="#192A6B"/>
+      <stop offset="78%" stop-color="#2E1A6B"/>
+      <stop offset="100%" stop-color="#0F1736"/>
     </linearGradient>
-    <radialGradient id="glow1" cx="72%" cy="28%" r="48%">
-      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.62"/>
-      <stop offset="45%" stop-color="#2563EB" stop-opacity="0.28"/>
-      <stop offset="100%" stop-color="#050B1E" stop-opacity="0"/>
+    <radialGradient id="sun" cx="76%" cy="22%" r="54%">
+      <stop offset="0%" stop-color="#7DD3FC" stop-opacity="0.72"/>
+      <stop offset="32%" stop-color="#38BDF8" stop-opacity="0.38"/>
+      <stop offset="68%" stop-color="#6366F1" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#0C1438" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="glow2" cx="24%" cy="76%" r="52%">
-      <stop offset="0%" stop-color="#A855F7" stop-opacity="0.52"/>
-      <stop offset="50%" stop-color="#6366F1" stop-opacity="0.22"/>
-      <stop offset="100%" stop-color="#050B1E" stop-opacity="0"/>
+    <radialGradient id="orchid" cx="22%" cy="82%" r="58%">
+      <stop offset="0%" stop-color="#F472B6" stop-opacity="0.48"/>
+      <stop offset="40%" stop-color="#A855F7" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#0C1438" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="waveA" x1="0" y1="0" x2="1" y2="0.4">
-      <stop offset="0%" stop-color="#0EA5E9" stop-opacity="0.72"/>
-      <stop offset="50%" stop-color="#3B82F6" stop-opacity="0.58"/>
-      <stop offset="100%" stop-color="#8B5CF6" stop-opacity="0.68"/>
+    <radialGradient id="teal" cx="56%" cy="64%" r="46%">
+      <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.34"/>
+      <stop offset="60%" stop-color="#0EA5E9" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#0C1438" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="silk1" x1="0" y1="0" x2="1" y2="0.45">
+      <stop offset="0%" stop-color="#C084FC" stop-opacity="0.62"/>
+      <stop offset="42%" stop-color="#60A5FA" stop-opacity="0.68"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.74"/>
     </linearGradient>
-    <linearGradient id="waveB" x1="0" y1="0.2" x2="1" y2="0.6">
-      <stop offset="0%" stop-color="#6366F1" stop-opacity="0.70"/>
-      <stop offset="55%" stop-color="#2DD4BF" stop-opacity="0.48"/>
-      <stop offset="100%" stop-color="#0284C7" stop-opacity="0.64"/>
+    <linearGradient id="silk2" x1="0" y1="0.3" x2="1" y2="0.2">
+      <stop offset="0%" stop-color="#FB7185" stop-opacity="0.36"/>
+      <stop offset="40%" stop-color="#818CF8" stop-opacity="0.58"/>
+      <stop offset="78%" stop-color="#2DD4BF" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0.55"/>
+    </linearGradient>
+    <linearGradient id="silk3" x1="0" y1="0" x2="1" y2="0.8">
+      <stop offset="0%" stop-color="#1E1B4B" stop-opacity="0.75"/>
+      <stop offset="55%" stop-color="#1E3A8A" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#312E81" stop-opacity="0.80"/>
+    </linearGradient>
+    <linearGradient id="crest" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#E0F2FE" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
     </linearGradient>
   </defs>
-  <rect width="1920" height="1080" fill="url(#sky)"/>
-  <rect width="1920" height="1080" fill="url(#glow1)"/>
-  <rect width="1920" height="1080" fill="url(#glow2)"/>
-  <path d="M-80 680 C340 460, 740 820, 1180 560 C1480 390, 1740 480, 2000 320 L2000 1160 L-80 1160 Z" fill="url(#waveA)" opacity="0.68"/>
-  <path d="M-60 800 C420 560, 820 900, 1280 640 C1580 480, 1780 620, 2020 460 L2020 1160 L-60 1160 Z" fill="url(#waveB)" opacity="0.76"/>
-  <path d="M-40 940 C480 760, 980 990, 1520 790 C1760 700, 1900 760, 2020 700 L2020 1160 L-40 1160 Z" fill="#0B1330" opacity="0.62"/>
+  <rect width="1920" height="1080" fill="url(#base)"/>
+  <rect width="1920" height="1080" fill="url(#sun)"/>
+  <rect width="1920" height="1080" fill="url(#orchid)"/>
+  <rect width="1920" height="1080" fill="url(#teal)"/>
+  <!-- Flowing silk wave layers -->
+  <path d="M-120 520 C260 280, 680 680, 1120 430 C1450 240, 1710 380, 2040 210 L2040 1160 L-120 1160 Z" fill="url(#silk1)" opacity="0.52"/>
+  <path d="M-120 520 C260 280, 680 680, 1120 430 C1450 240, 1710 380, 2040 210" fill="none" stroke="url(#crest)" stroke-width="3"/>
+  <path d="M-100 710 C320 470, 790 830, 1260 560 C1560 390, 1800 540, 2040 420 L2040 1160 L-100 1160 Z" fill="url(#silk2)" opacity="0.62"/>
+  <path d="M-100 710 C320 470, 790 830, 1260 560 C1560 390, 1800 540, 2040 420" fill="none" stroke="url(#crest)" stroke-width="2"/>
+  <path d="M-80 890 C420 690, 960 980, 1480 760 C1740 650, 1920 710, 2040 660 L2040 1160 L-80 1160 Z" fill="url(#silk3)" opacity="0.72"/>
 </svg>

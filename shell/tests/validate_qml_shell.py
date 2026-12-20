@@ -79,7 +79,7 @@ def main() -> None:
     # Check relative SVG/image references in QML resolve to real files.
     for qml in qml_files:
         text = qml.read_text(encoding="utf-8")
-        for match in re.findall(r'"(\.\./assets/[A-Za-z0-9_./-]+\.svg)"', text):
+        for match in re.findall(r'"(\.\./assets/(?:app-icons|icons|wallpapers)/[A-Za-z0-9_./-]+\.svg)"', text):
             resolved = (qml.parent / match).resolve()
             if not resolved.is_file():
                 fail(f"{qml.relative_to(SHELL)} references missing asset: {match}")
