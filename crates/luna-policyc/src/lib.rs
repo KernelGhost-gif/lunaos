@@ -937,10 +937,7 @@ mod kani_proofs {
         let program = build_seccomp_program(arch, "strict-desktop-v1").unwrap();
         let ins = program.instructions();
         assert_eq!(ins[0], BpfInsn::load(ARCH_OFFSET));
-        assert_eq!(
-            ins[1],
-            BpfInsn::new(BPF_JMP_JEQ_K, 1, 0, arch.audit_arch())
-        );
+        assert_eq!(ins[1], BpfInsn::new(BPF_JMP_JEQ_K, 1, 0, arch.audit_arch()));
         assert_eq!(ins[2], BpfInsn::ret(SECCOMP_RET_KILL_PROCESS));
         assert_eq!(ins.last(), Some(&BpfInsn::ret(SECCOMP_RET_KILL_PROCESS)));
         let nr: u32 = kani::any();
@@ -973,10 +970,7 @@ mod kani_proofs {
         let program = build_seccomp_program(arch, "strict-desktop-v1").unwrap();
         let ins = program.instructions();
         assert_eq!(ins[0], BpfInsn::load(ARCH_OFFSET));
-        assert_eq!(
-            ins[1],
-            BpfInsn::new(BPF_JMP_JEQ_K, 1, 0, arch.audit_arch())
-        );
+        assert_eq!(ins[1], BpfInsn::new(BPF_JMP_JEQ_K, 1, 0, arch.audit_arch()));
         assert_eq!(ins[2], BpfInsn::ret(SECCOMP_RET_KILL_PROCESS));
         assert_eq!(ins.last(), Some(&BpfInsn::ret(SECCOMP_RET_KILL_PROCESS)));
         let nr: u32 = kani::any();
