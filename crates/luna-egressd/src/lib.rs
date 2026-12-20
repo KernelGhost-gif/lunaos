@@ -54,8 +54,13 @@ pub fn normalize_host(host: &str) -> Result<String, EgressError> {
         return Err(EgressError::InvalidHost);
     }
     // Canonical IP literals are accepted separately from DNS labels.
-    if let Ok(ip) = host.parse::<IpAddr>() {
-        return Ok(ip.to_string());
+    let could_be_ip = host
+        .bytes()
+        .all(|b| b.is_ascii_hexdigit() || b == b'.' || b == b':');
+    if could_be_ip {
+        if let Ok(ip) = host.parse::<IpAddr>() {
+            return Ok(ip.to_string());
+        }
     }
     let trimmed = host.strip_suffix('.').unwrap_or(host);
     let lowered = trimmed.to_ascii_lowercase();
@@ -72,17 +77,26 @@ pub fn normalize_host(host: &str) -> Result<String, EgressError> {
     if numeric_like && lowered.parse::<IpAddr>().is_err() {
         return Err(EgressError::InvalidHost);
     }
-    for label in lowered.split('.') {
-        if label.is_empty()
-            || label.len() > 63
-            || label.starts_with('-')
-            || label.ends_with('-')
-            || !label
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || b == b'-')
-        {
+    // Validate DNS labels in a single byte pass (avoids str::pattern/memchr in Kani).
+    let mut label_len = 0_usize;
+    let mut last_byte = 0_u8;
+    for &b in lb {
+        if b == b'.' {
+            if label_len == 0 || label_len > 63 || last_byte == b'-' {
+                return Err(EgressError::InvalidHost);
+            }
+            label_len = 0;
+            last_byte = b;
+            continue;
+        }
+        if (label_len == 0 && b == b'-') || !(b.is_ascii_alphanumeric() || b == b'-') {
             return Err(EgressError::InvalidHost);
         }
+        label_len += 1;
+        last_byte = b;
+    }
+    if label_len == 0 || label_len > 63 || last_byte == b'-' {
+        return Err(EgressError::InvalidHost);
     }
     Ok(lowered)
 }
@@ -358,7 +372,7 @@ mod kani_proofs {
             protocol: Protocol::Tcp,
             ports: vec![443],
         }];
-        let public_address = ["93.184.216.34".parse().unwrap()];
+        let public_address = [IpAddr::V4(Ipv4Addr::new(93, 184, 216, 34))];
         let requested_port: u16 = kani::any();
         if requested_port == 0 {
             assert_eq!(

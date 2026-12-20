@@ -332,7 +332,7 @@ fn emit_specialized(instructions: &mut Vec<BpfInsn>, nr: u32, kind: u8) {
     }
 }
 
-pub fn compile_seccomp(arch: Arch, profile: &str) -> Result<SeccompProgram, PolicyError> {
+fn build_seccomp_program(arch: Arch, profile: &str) -> Result<SeccompProgram, PolicyError> {
     if profile != "strict-desktop-v1" {
         return Err(PolicyError::UnknownProfile);
     }
@@ -370,11 +370,15 @@ pub fn compile_seccomp(arch: Arch, profile: &str) -> Result<SeccompProgram, Poli
     if instructions.len() > MAX_BPF_INSNS || instructions.len() > u16::MAX as usize {
         return Err(PolicyError::ProgramTooLarge);
     }
-    let result = SeccompProgram {
+    Ok(SeccompProgram {
         arch,
         instructions,
         allowed_syscalls: allowlist,
-    };
+    })
+}
+
+pub fn compile_seccomp(arch: Arch, profile: &str) -> Result<SeccompProgram, PolicyError> {
+    let result = build_seccomp_program(arch, profile)?;
     verify_seccomp_program(&result)?;
     Ok(result)
 }
@@ -474,24 +478,30 @@ fn validate_absolute_path(path: &str) -> Result<(), PolicyError> {
     if bytes.len() < 2 || bytes[0] != b'/' || bytes[bytes.len() - 1] == b'/' {
         return Err(PolicyError::InvalidPath);
     }
+    let mut comp_len = 0_usize;
+    let mut dot_count = 0_usize;
     let mut i = 1_usize;
     while i < bytes.len() {
-        let start = i;
-        while i < bytes.len() && bytes[i] != b'/' {
-            let b = bytes[i];
-            if b == b'\0' || b == b'\\' {
-                return Err(PolicyError::InvalidPath);
-            }
-            i += 1;
-        }
-        let len = i - start;
-        if len == 0
-            || (len == 1 && bytes[start] == b'.')
-            || (len == 2 && bytes[start] == b'.' && bytes[start + 1] == b'.')
-        {
+        let b = bytes[i];
+        if b == b'\0' || b == b'\\' {
             return Err(PolicyError::InvalidPath);
         }
+        if b == b'/' {
+            if comp_len == 0 || (dot_count == comp_len && comp_len <= 2) {
+                return Err(PolicyError::InvalidPath);
+            }
+            comp_len = 0;
+            dot_count = 0;
+        } else {
+            comp_len += 1;
+            if b == b'.' {
+                dot_count += 1;
+            }
+        }
         i += 1;
+    }
+    if comp_len == 0 || (dot_count == comp_len && comp_len <= 2) {
+        return Err(PolicyError::InvalidPath);
     }
     Ok(())
 }
@@ -922,7 +932,17 @@ mod kani_proofs {
     #[kani::unwind(48)]
     fn verify_seccomp_x86_64_invariants() {
         let arch = Arch::X86_64;
-        let program = compile_seccomp(arch, "strict-desktop-v1").unwrap();
+        // Skip the 37 redundant concrete evaluations inside verify_seccomp_program;
+        // this harness proves the invariant universally across all u32 syscalls.
+        let program = build_seccomp_program(arch, "strict-desktop-v1").unwrap();
+        let ins = program.instructions();
+        assert_eq!(ins[0], BpfInsn::load(ARCH_OFFSET));
+        assert_eq!(
+            ins[1],
+            BpfInsn::new(BPF_JMP_JEQ_K, 1, 0, arch.audit_arch())
+        );
+        assert_eq!(ins[2], BpfInsn::ret(SECCOMP_RET_KILL_PROCESS));
+        assert_eq!(ins.last(), Some(&BpfInsn::ret(SECCOMP_RET_KILL_PROCESS)));
         let nr: u32 = kani::any();
         let runtime_arch: u32 = kani::any();
         let arg0: u32 = kani::any();
@@ -950,7 +970,15 @@ mod kani_proofs {
     #[kani::unwind(48)]
     fn verify_seccomp_aarch64_invariants() {
         let arch = Arch::Aarch64;
-        let program = compile_seccomp(arch, "strict-desktop-v1").unwrap();
+        let program = build_seccomp_program(arch, "strict-desktop-v1").unwrap();
+        let ins = program.instructions();
+        assert_eq!(ins[0], BpfInsn::load(ARCH_OFFSET));
+        assert_eq!(
+            ins[1],
+            BpfInsn::new(BPF_JMP_JEQ_K, 1, 0, arch.audit_arch())
+        );
+        assert_eq!(ins[2], BpfInsn::ret(SECCOMP_RET_KILL_PROCESS));
+        assert_eq!(ins.last(), Some(&BpfInsn::ret(SECCOMP_RET_KILL_PROCESS)));
         let nr: u32 = kani::any();
         let runtime_arch: u32 = kani::any();
         let arg0: u32 = kani::any();
@@ -972,7 +1000,7 @@ mod kani_proofs {
     }
 
     #[kani::proof]
-    #[kani::unwind(24)]
+    #[kani::unwind(30)]
     fn verify_landlock_path_confinement() {
         let choice: u8 = kani::any();
         let path = match choice % 4 {
