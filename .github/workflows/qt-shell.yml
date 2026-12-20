@@ -74,7 +74,7 @@ jobs:
             xdotool mousemove --sync 720 850
             wait "$app_pid"
           '
-          # 2. Golden Gate Sunrise + desktop widgets (Calendar, Weather, Photo)
+          # 2. Golden Gate Sunrise + desktop widgets (Calendar and Weather)
           xvfb-run -a -s "-screen 0 1440x900x24" bash -c '
             ./shell/build/lunaos-desktop --socket-name "lunaos-ci-2-$" \
               --wallpaper 1 \
