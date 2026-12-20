@@ -110,7 +110,7 @@ Item {
         wallpaperIndex: luna.wallpaperIndex
     }
 
-    // Desktop widgets (Calendar, Weather, Photo) matching reference screenshot
+    // Minimal desktop widgets (Calendar and Weather); keep the wallpaper unobstructed
     DesktopWidgets {
         anchors.left: parent.left
         anchors.leftMargin: 24
