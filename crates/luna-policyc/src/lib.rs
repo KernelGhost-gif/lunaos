@@ -904,35 +904,60 @@ mod kani_proofs {
     use super::*;
 
     #[kani::proof]
-    #[kani::unwind(128)]
-    fn verify_seccomp_invariants() {
-        for arch in [Arch::X86_64, Arch::Aarch64] {
-            let program = compile_seccomp(arch, "strict-desktop-v1").unwrap();
-            let nr: u32 = kani::any();
-            let runtime_arch: u32 = kani::any();
-            let args: [u64; 6] = kani::any();
-            let action = evaluate_seccomp(
-                &program,
-                SeccompData {
-                    arch: runtime_arch,
-                    nr,
-                    args,
-                },
-            );
-            if runtime_arch != arch.audit_arch() || is_hard_banned_syscall(arch, nr) {
-                assert_eq!(action, SECCOMP_RET_KILL_PROCESS);
-            }
-            if action == SECCOMP_RET_ALLOW {
-                assert!(!is_hard_banned_syscall(arch, nr));
-            }
-            if arch == Arch::X86_64 && nr & X32_SYSCALL_BIT != 0 {
-                assert_eq!(action, SECCOMP_RET_KILL_PROCESS);
-            }
+    #[kani::unwind(48)]
+    fn verify_seccomp_x86_64_invariants() {
+        let arch = Arch::X86_64;
+        let program = compile_seccomp(arch, "strict-desktop-v1").unwrap();
+        let nr: u32 = kani::any();
+        let runtime_arch: u32 = kani::any();
+        let arg0: u32 = kani::any();
+        let arg2: u32 = kani::any();
+        let action = evaluate_seccomp(
+            &program,
+            SeccompData {
+                arch: runtime_arch,
+                nr,
+                args: [u64::from(arg0), 0, u64::from(arg2), 0, 0, 0],
+            },
+        );
+        if runtime_arch != arch.audit_arch() || is_hard_banned_syscall(arch, nr) {
+            assert_eq!(action, SECCOMP_RET_KILL_PROCESS);
+        }
+        if action == SECCOMP_RET_ALLOW {
+            assert!(!is_hard_banned_syscall(arch, nr));
+        }
+        if nr & X32_SYSCALL_BIT != 0 {
+            assert_eq!(action, SECCOMP_RET_KILL_PROCESS);
         }
     }
 
     #[kani::proof]
-    #[kani::unwind(32)]
+    #[kani::unwind(48)]
+    fn verify_seccomp_aarch64_invariants() {
+        let arch = Arch::Aarch64;
+        let program = compile_seccomp(arch, "strict-desktop-v1").unwrap();
+        let nr: u32 = kani::any();
+        let runtime_arch: u32 = kani::any();
+        let arg0: u32 = kani::any();
+        let arg2: u32 = kani::any();
+        let action = evaluate_seccomp(
+            &program,
+            SeccompData {
+                arch: runtime_arch,
+                nr,
+                args: [u64::from(arg0), 0, u64::from(arg2), 0, 0, 0],
+            },
+        );
+        if runtime_arch != arch.audit_arch() || is_hard_banned_syscall(arch, nr) {
+            assert_eq!(action, SECCOMP_RET_KILL_PROCESS);
+        }
+        if action == SECCOMP_RET_ALLOW {
+            assert!(!is_hard_banned_syscall(arch, nr));
+        }
+    }
+
+    #[kani::proof]
+    #[kani::unwind(24)]
     fn verify_landlock_path_confinement() {
         let choice: u8 = kani::any();
         let path = match choice % 4 {

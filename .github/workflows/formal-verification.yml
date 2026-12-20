@@ -36,7 +36,15 @@ jobs:
           cargo kani --version
 
       - name: Verify seccomp and path compiler invariants
-        run: cargo kani -p luna-policyc --default-unwind 12
+        run: |
+          for harness in \
+            confinement::kani_proofs::verify_tier_latch_and_cgroup_attenuation \
+            kani_proofs::verify_landlock_path_confinement \
+            kani_proofs::verify_seccomp_x86_64_invariants \
+            kani_proofs::verify_seccomp_aarch64_invariants; do
+            echo "=== Kani harness: ${harness} ==="
+            timeout 600 cargo kani -p luna-policyc --default-unwind 12 --harness "${harness}"
+          done
 
       - name: Verify portal state machine
         run: cargo kani -p luna-portald --default-unwind 12
