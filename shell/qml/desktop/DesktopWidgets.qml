@@ -122,22 +122,6 @@ Column {
         }
     }
 
-    // Featured Photo widget (Golden Gate Sunrise)
-    Rectangle {
-        width: 330
-        height: 136
-        radius: 22
-        clip: true
-        border.color: "#44FFFFFF"
-        border.width: 1
+    // Calendar and weather are the only desktop widgets; wallpaper stays unobstructed.
 
-        Image {
-            anchors.fill: parent
-            source: "../assets/wallpapers/golden-gate-sunrise.jpg"
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: false
-            smooth: true
-            mipmap: true
-        }
-    }
 }
