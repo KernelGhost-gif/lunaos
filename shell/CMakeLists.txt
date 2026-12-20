@@ -21,6 +21,7 @@ file(GLOB LUNAOS_WALLPAPER_FILES RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGUR
 qt_add_qml_module(lunaos-desktop
     URI LunaOS
     VERSION 1.0
+    RESOURCE_PREFIX /qt/qml
     QML_FILES
         qml/Compositor.qml
         qml/theme/Theme.qml
