@@ -15,7 +15,7 @@ Item {
     // The dock adapts to portrait and narrow desktop outputs instead of assuming 1440 px.
     readonly property real slotGap: parent && parent.width < 760 ? 3 : 5
     readonly property real slotWidth: parent
-        ? Math.max(26, Math.min(48, (parent.width - 56 - 11 * slotGap) / 11))
+        ? Math.max(22, Math.min(48, (parent.width - 56 - 11 * slotGap) / 11))
         : 48
     readonly property real restingIconSize: Math.min(40, slotWidth * 0.84)
     readonly property real maximumIconSize: Math.min(58, slotWidth + 9)
@@ -158,7 +158,6 @@ Item {
 
                 // The label floats above the icon with a small spring settle.
                 Rectangle {
-                    visible: !slot.isDivider
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: appArtwork.top
                     anchors.bottomMargin: 7
@@ -170,7 +169,7 @@ Item {
                     border.color: Theme.glassEdge
                     opacity: slot.selected ? 1 : 0
                     scale: slot.selected ? 1 : 0.88
-                    visible: opacity > 0.01
+                    visible: !slot.isDivider && opacity > 0.01
 
                     Text {
                         id: tooltipText
