@@ -469,7 +469,7 @@ impl NormalizedPath {
     }
 }
 
-pub fn normalize_absolute_path(path: &str) -> Result<NormalizedPath, PolicyError> {
+fn validate_absolute_path(path: &str) -> Result<(), PolicyError> {
     let bytes = path.as_bytes();
     if bytes.len() < 2 || bytes[0] != b'/' || bytes[bytes.len() - 1] == b'/' {
         return Err(PolicyError::InvalidPath);
@@ -493,14 +493,19 @@ pub fn normalize_absolute_path(path: &str) -> Result<NormalizedPath, PolicyError
         }
         i += 1;
     }
+    Ok(())
+}
+
+pub fn normalize_absolute_path(path: &str) -> Result<NormalizedPath, PolicyError> {
+    validate_absolute_path(path)?;
     Ok(NormalizedPath(path.to_owned()))
 }
 
 pub fn path_is_strictly_beneath(parent: &str, child: &str) -> bool {
     // Do not rely on callers to have normalized either operand. In particular,
     // a raw child containing ".." must never be reported as inside a jail.
-    let parent_valid = parent == "/" || normalize_absolute_path(parent).is_ok();
-    if !parent_valid || normalize_absolute_path(child).is_err() {
+    let parent_valid = parent == "/" || validate_absolute_path(parent).is_ok();
+    if !parent_valid || validate_absolute_path(child).is_err() {
         return false;
     }
     if parent == "/" {
@@ -508,7 +513,17 @@ pub fn path_is_strictly_beneath(parent: &str, child: &str) -> bool {
     }
     let p = parent.as_bytes();
     let c = child.as_bytes();
-    c.len() > p.len() + 1 && c[p.len()] == b'/' && &c[..p.len()] == p
+    if c.len() <= p.len() + 1 || c[p.len()] != b'/' {
+        return false;
+    }
+    let mut idx = 0_usize;
+    while idx < p.len() {
+        if c[idx] != p[idx] {
+            return false;
+        }
+        idx += 1;
+    }
+    true
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

@@ -14,9 +14,34 @@ concurrency:
 
 jobs:
   kani:
-    name: Kani production-core proofs
+    name: Kani (${{ matrix.label }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: policyc-tier-and-cgroup
+            package: luna-policyc
+            harness: confinement::kani_proofs::verify_tier_latch_and_cgroup_attenuation
+          - label: policyc-landlock-paths
+            package: luna-policyc
+            harness: kani_proofs::verify_landlock_path_confinement
+          - label: policyc-seccomp-x86_64
+            package: luna-policyc
+            harness: kani_proofs::verify_seccomp_x86_64_invariants
+          - label: policyc-seccomp-aarch64
+            package: luna-policyc
+            harness: kani_proofs::verify_seccomp_aarch64_invariants
+          - label: portald
+            package: luna-portald
+            harness: ""
+          - label: egressd
+            package: luna-egressd
+            harness: ""
+          - label: launchd
+            package: luna-launchd
+            harness: ""
     steps:
       - name: Fetch source using SHA-256 Git object format
         env:
@@ -35,22 +60,13 @@ jobs:
           cargo kani setup
           cargo kani --version
 
-      - name: Verify seccomp and path compiler invariants
+      - name: Run Kani proofs
+        env:
+          PACKAGE: ${{ matrix.package }}
+          HARNESS: ${{ matrix.harness }}
         run: |
-          for harness in \
-            confinement::kani_proofs::verify_tier_latch_and_cgroup_attenuation \
-            kani_proofs::verify_landlock_path_confinement \
-            kani_proofs::verify_seccomp_x86_64_invariants \
-            kani_proofs::verify_seccomp_aarch64_invariants; do
-            echo "=== Kani harness: ${harness} ==="
-            timeout 600 cargo kani -p luna-policyc --default-unwind 12 --harness "${harness}"
-          done
-
-      - name: Verify portal state machine
-        run: cargo kani -p luna-portald --default-unwind 12
-
-      - name: Verify SSRF and egress policy
-        run: cargo kani -p luna-egressd --default-unwind 12
-
-      - name: Verify signed metadata and rollback gate
-        run: cargo kani -p luna-launchd --default-unwind 12
+          if [ -n "$HARNESS" ]; then
+            timeout -k 10 300 cargo kani -p "$PACKAGE" --default-unwind 12 --harness "$HARNESS"
+          else
+            timeout -k 10 300 cargo kani -p "$PACKAGE" --default-unwind 12
+          fi
