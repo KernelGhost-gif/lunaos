@@ -50,5 +50,5 @@ void main()
 
     float luminance = dot(color.rgb, vec3(0.2126, 0.7152, 0.0722));
     color.rgb = mix(vec3(luminance), color.rgb, 1.12);
-    fragColor = vec4(color.rgb, mask) * qt_Opacity;
+    fragColor = vec4(color.rgb * mask, mask) * qt_Opacity;
 }
