@@ -61,7 +61,7 @@ Item {
                 width: 54
                 height: 72
                 readonly property bool isOpen: root.activeApps.indexOf(modelData.id) >= 0
-                readonly property real centerX: x + width / 2
+                readonly property real centerX: slot.mapToItem(root, slot.width / 2, 0).x
                 readonly property real distance: root.pointerInside ? Math.abs(root.pointerX - centerX) / 48.0 : 99.0
                 readonly property real influence: Math.exp(-(distance * distance) / 2.0)
                 readonly property real iconSize: 43 + 21 * influence
