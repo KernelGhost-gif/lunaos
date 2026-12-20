@@ -94,6 +94,16 @@ jobs:
             xdotool mousemove --sync 720 850
             wait "$app_pid"
           '
+          # 4. Portrait output regression: the shell must use the real output size.
+          xvfb-run -a -s "-screen 0 720x1280x24" bash -c '
+            ./shell/build/lunaos-desktop --socket-name "lunaos-ci-portrait-$" \
+              --wallpaper 4 \
+              --screenshot "$PWD/screenshots/lunaos-desktop-portrait.png" --screenshot-delay 2600 &
+            app_pid=$!
+            sleep 2.2
+            xdotool mousemove --sync 360 1230
+            wait "$app_pid"
+          '
           ls -lh "$PWD/screenshots"
 
       - name: Upload live compositor screenshots
