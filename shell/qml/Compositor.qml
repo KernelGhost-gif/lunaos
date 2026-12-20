@@ -30,8 +30,10 @@ WaylandCompositor {
         Window {
             id: rootWindow
             visible: true
-            width: Screen.width >= 1024 ? Screen.width : 1440
-            height: Screen.height >= 720 ? Screen.height : 900
+            // Always match the actual output. Forcing 1440x900 on a portrait
+            // panel makes the Dock and half the desktop render off-screen.
+            width: Math.max(1, Screen.width)
+            height: Math.max(1, Screen.height)
             color: Theme.desktopBg
             flags: Qt.FramelessWindowHint | Qt.Window
 
