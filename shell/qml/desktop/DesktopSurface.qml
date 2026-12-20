@@ -147,6 +147,7 @@ Item {
         Repeater {
             model: root.externalWindowModel
             delegate: WindowChrome {
+                backdropItem: root.glassBackdrop
                 windowIndex: index
                 shellSurface: model.shellSurface
                 title: model.title
