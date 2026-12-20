@@ -24,23 +24,23 @@ Item {
         width: parent.width
         spacing: 12
 
-        // Top row: 3 floating connectivity capsules + Media glass card
-        RowLayout {
-            Layout.fillWidth: true
+        // Top row: 3 floating connectivity capsules + Media glass card (exact fixed widths — zero clipping)
+        Row {
+            width: root.width
             spacing: 12
 
-            ColumnLayout {
-                Layout.preferredWidth: 168
+            Column {
+                width: 168
                 spacing: 10
 
                 Repeater {
                     model: [
-                        { title: "Wi-Fi", sub: "LunaNet", icon: "wifi" },
-                        { title: "Bluetooth", sub: "On", icon: "sliders" },
-                        { title: "Egress", sub: "Filtered", icon: "shield" }
+                        { title: "Wi-Fi", sub: "LunaNet" },
+                        { title: "Bluetooth", sub: "On" },
+                        { title: "Egress", sub: "Filtered" }
                     ]
                     delegate: Rectangle {
-                        Layout.fillWidth: true
+                        width: 168
                         height: 54
                         radius: 27
                         color: "#52325484"
@@ -50,7 +50,7 @@ Item {
                         RowLayout {
                             anchors.fill: parent
                             anchors.leftMargin: 8
-                            anchors.rightMargin: 14
+                            anchors.rightMargin: 12
                             spacing: 10
 
                             Rectangle {
@@ -74,13 +74,13 @@ Item {
                 }
             }
 
-            // Right top: Now Playing floating glass card + middle row
-            ColumnLayout {
-                Layout.fillWidth: true
+            // Right top: Now Playing floating glass card + two round buttons
+            Column {
+                width: 168
                 spacing: 12
 
                 Rectangle {
-                    Layout.fillWidth: true
+                    width: 168
                     height: 120
                     radius: 26
                     color: "#52325484"
@@ -92,10 +92,7 @@ Item {
                         anchors.margins: 14
                         spacing: 8
 
-                        Rectangle {
-                            width: 34; height: 34; radius: 9
-                            color: "#28FFFFFF"
-                        }
+                        Rectangle { width: 34; height: 34; radius: 9; color: "#28FFFFFF" }
                         Text { text: "Not Playing"; color: "#FFFFFF"; font.family: Theme.uiFont; font.pixelSize: 13; font.weight: Font.DemiBold }
                         RowLayout {
                             Layout.fillWidth: true
@@ -106,19 +103,18 @@ Item {
                     }
                 }
 
-                // Two circular glass buttons
-                RowLayout {
-                    Layout.fillWidth: true
+                Row {
+                    width: 168
                     spacing: 12
 
                     Rectangle {
-                        Layout.fillWidth: true; height: 50; radius: 25
+                        width: 78; height: 50; radius: 25
                         color: "#52325484"; border.color: "#5EFFFFFF"; border.width: 1
                         Text { anchors.centerIn: parent; text: "▤"; color: "#FFFFFF"; font.pixelSize: 18 }
                         TapHandler { onTapped: root.openSettings() }
                     }
                     Rectangle {
-                        Layout.fillWidth: true; height: 50; radius: 25
+                        width: 78; height: 50; radius: 25
                         color: "#52325484"; border.color: "#5EFFFFFF"; border.width: 1
                         Text { anchors.centerIn: parent; text: "❏"; color: "#FFFFFF"; font.pixelSize: 17 }
                         TapHandler { onTapped: luna.cycleWallpaper() }
