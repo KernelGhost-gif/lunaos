@@ -1,4 +1,4 @@
-// Animated Ambient Silk Wallpaper with Soft Drifting Light Orbs
+// Animated Ambient Silk Wallpaper with Soft Radial Gradient Orbs
 // SPDX-License-Identifier: GPL-3.0-only
 import QtQuick
 import LunaOS
@@ -29,38 +29,38 @@ Item {
         smooth: true
     }
 
-    // Soft gently drifting atmospheric light orbs (disabled under reducedMotion)
-    Rectangle {
-        width: root.width * 0.44
+    // Feathered radial gradient light orbs (zero hard edges, smooth drift)
+    Image {
+        width: root.width * 0.62
         height: width
-        radius: width * 0.5
-        color: "#38BDF8"
-        opacity: luna.darkMode ? 0.14 : 0.10
-        x: root.width * 0.52
-        y: root.height * -0.14
+        source: "../assets/wallpapers/orb-cyan.svg"
+        opacity: luna.darkMode ? 0.65 : 0.32
+        x: root.width * 0.44
+        y: root.height * -0.26
+        smooth: true
 
         SequentialAnimation on x {
             running: !Theme.reducedMotion
             loops: Animation.Infinite
-            NumberAnimation { to: root.width * 0.60; duration: 9000; easing.type: Easing.InOutSine }
-            NumberAnimation { to: root.width * 0.48; duration: 9000; easing.type: Easing.InOutSine }
+            NumberAnimation { to: root.width * 0.54; duration: 9500; easing.type: Easing.InOutSine }
+            NumberAnimation { to: root.width * 0.42; duration: 9500; easing.type: Easing.InOutSine }
         }
     }
 
-    Rectangle {
-        width: root.width * 0.48
+    Image {
+        width: root.width * 0.66
         height: width
-        radius: width * 0.5
-        color: "#C084FC"
-        opacity: luna.darkMode ? 0.13 : 0.08
-        x: root.width * -0.06
-        y: root.height * 0.42
+        source: "../assets/wallpapers/orb-violet.svg"
+        opacity: luna.darkMode ? 0.58 : 0.24
+        x: root.width * -0.18
+        y: root.height * 0.30
+        smooth: true
 
         SequentialAnimation on y {
             running: !Theme.reducedMotion
             loops: Animation.Infinite
-            NumberAnimation { to: root.height * 0.34; duration: 11000; easing.type: Easing.InOutSine }
-            NumberAnimation { to: root.height * 0.48; duration: 11000; easing.type: Easing.InOutSine }
+            NumberAnimation { to: root.height * 0.22; duration: 11500; easing.type: Easing.InOutSine }
+            NumberAnimation { to: root.height * 0.38; duration: 11500; easing.type: Easing.InOutSine }
         }
     }
 }

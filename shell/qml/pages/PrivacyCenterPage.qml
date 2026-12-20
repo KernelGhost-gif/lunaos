@@ -217,6 +217,8 @@ Item {
                                     }
 
                                     Text {
+                                        Layout.preferredWidth: 82
+                                        horizontalAlignment: Text.AlignRight
                                         visible: model.status === "Active"
                                         text: model.scope === "Once" ? "Once" : "This session"
                                         color: Theme.textDim
@@ -226,7 +228,7 @@ Item {
 
                                     Rectangle {
                                         visible: model.status === "Active"
-                                        width: 64
+                                        Layout.preferredWidth: 66
                                         height: 27
                                         radius: 7
                                         color: stopHover.hovered ? Theme.danger : Theme.controlBg
@@ -243,12 +245,17 @@ Item {
                                         TapHandler { onTapped: broker.revokeGrant(model.grantId) }
                                     }
 
-                                    Text {
+                                    Item {
                                         visible: model.status !== "Active"
-                                        text: "Off"
-                                        color: Theme.textDim
-                                        font.family: Theme.uiFont
-                                        font.pixelSize: 12
+                                        Layout.preferredWidth: 66
+                                        height: 27
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: "Off"
+                                            color: Theme.textDim
+                                            font.family: Theme.uiFont
+                                            font.pixelSize: 12
+                                        }
                                     }
                                 }
 
