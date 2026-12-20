@@ -44,7 +44,7 @@ Item {
         property real distortion: Theme.reducedTransparency ? 0 : root.distortion
         property real time: root.sheenPhase
         property real cornerRadius: root.cornerRadius
-        fragmentShader: "qrc:/qt/qml/LunaOS/shaders/liquidglass.frag.qsb"
+        fragmentShader: "qrc:/qt/qml/LunaOS/qml/shaders/liquidglass.frag.qsb"
     }
 
     Rectangle {
