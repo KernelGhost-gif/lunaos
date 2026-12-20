@@ -1,57 +1,58 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
   <defs>
-    <linearGradient id="base" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#0C1438"/>
-      <stop offset="45%" stop-color="#192A6B"/>
-      <stop offset="78%" stop-color="#2E1A6B"/>
-      <stop offset="100%" stop-color="#0F1736"/>
+    <!-- Modern Liquid Glass atmospheric sky -->
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#07132D"/>
+      <stop offset="38%" stop-color="#0F2A5F"/>
+      <stop offset="72%" stop-color="#1A3B7A"/>
+      <stop offset="100%" stop-color="#0B193D"/>
     </linearGradient>
-    <radialGradient id="sun" cx="76%" cy="22%" r="54%">
-      <stop offset="0%" stop-color="#7DD3FC" stop-opacity="0.72"/>
-      <stop offset="32%" stop-color="#38BDF8" stop-opacity="0.38"/>
-      <stop offset="68%" stop-color="#6366F1" stop-opacity="0.16"/>
-      <stop offset="100%" stop-color="#0C1438" stop-opacity="0"/>
+    <radialGradient id="aqua" cx="74%" cy="18%" r="58%">
+      <stop offset="0%" stop-color="#67E8F9" stop-opacity="0.72"/>
+      <stop offset="36%" stop-color="#0EA5E9" stop-opacity="0.38"/>
+      <stop offset="74%" stop-color="#1E40AF" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#07132D" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="orchid" cx="22%" cy="82%" r="58%">
-      <stop offset="0%" stop-color="#F472B6" stop-opacity="0.48"/>
-      <stop offset="40%" stop-color="#A855F7" stop-opacity="0.28"/>
-      <stop offset="100%" stop-color="#0C1438" stop-opacity="0"/>
+    <radialGradient id="emerald" cx="18%" cy="74%" r="52%">
+      <stop offset="0%" stop-color="#34D399" stop-opacity="0.46"/>
+      <stop offset="44%" stop-color="#06B6D4" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#07132D" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="teal" cx="56%" cy="64%" r="46%">
-      <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.34"/>
-      <stop offset="60%" stop-color="#0EA5E9" stop-opacity="0.14"/>
-      <stop offset="100%" stop-color="#0C1438" stop-opacity="0"/>
+    <radialGradient id="prism" cx="56%" cy="54%" r="42%">
+      <stop offset="0%" stop-color="#C4B5FD" stop-opacity="0.44"/>
+      <stop offset="56%" stop-color="#60A5FA" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#07132D" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="silk1" x1="0" y1="0" x2="1" y2="0.45">
-      <stop offset="0%" stop-color="#C084FC" stop-opacity="0.62"/>
-      <stop offset="42%" stop-color="#60A5FA" stop-opacity="0.68"/>
-      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.74"/>
+    <!-- Translucent Liquid Glass ribbon waves -->
+    <linearGradient id="glass1" x1="0" y1="0" x2="1" y2="0.6">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.56"/>
+      <stop offset="48%" stop-color="#818CF8" stop-opacity="0.50"/>
+      <stop offset="100%" stop-color="#2DD4BF" stop-opacity="0.58"/>
     </linearGradient>
-    <linearGradient id="silk2" x1="0" y1="0.3" x2="1" y2="0.2">
-      <stop offset="0%" stop-color="#FB7185" stop-opacity="0.36"/>
-      <stop offset="40%" stop-color="#818CF8" stop-opacity="0.58"/>
-      <stop offset="78%" stop-color="#2DD4BF" stop-opacity="0.48"/>
-      <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0.55"/>
+    <linearGradient id="glass2" x1="0" y1="0.4" x2="1" y2="0.2">
+      <stop offset="0%" stop-color="#6EE7B7" stop-opacity="0.42"/>
+      <stop offset="52%" stop-color="#60A5FA" stop-opacity="0.52"/>
+      <stop offset="100%" stop-color="#A78BFA" stop-opacity="0.54"/>
     </linearGradient>
-    <linearGradient id="silk3" x1="0" y1="0" x2="1" y2="0.8">
-      <stop offset="0%" stop-color="#1E1B4B" stop-opacity="0.75"/>
-      <stop offset="55%" stop-color="#1E3A8A" stop-opacity="0.65"/>
-      <stop offset="100%" stop-color="#312E81" stop-opacity="0.80"/>
+    <linearGradient id="glass3" x1="0" y1="0" x2="1" y2="0.5">
+      <stop offset="0%" stop-color="#0C1E44" stop-opacity="0.72"/>
+      <stop offset="55%" stop-color="#1E3A8A" stop-opacity="0.62"/>
+      <stop offset="100%" stop-color="#164E63" stop-opacity="0.74"/>
     </linearGradient>
-    <linearGradient id="crest" x1="0" y1="0" x2="1" y2="0">
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0"/>
-      <stop offset="50%" stop-color="#E0F2FE" stop-opacity="0.42"/>
+      <stop offset="35%" stop-color="#E0F2FE" stop-opacity="0.58"/>
+      <stop offset="68%" stop-color="#FFFFFF" stop-opacity="0.62"/>
       <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
     </linearGradient>
   </defs>
-  <rect width="1920" height="1080" fill="url(#base)"/>
-  <rect width="1920" height="1080" fill="url(#sun)"/>
-  <rect width="1920" height="1080" fill="url(#orchid)"/>
-  <rect width="1920" height="1080" fill="url(#teal)"/>
-  <!-- Flowing silk wave layers -->
-  <path d="M-120 520 C260 280, 680 680, 1120 430 C1450 240, 1710 380, 2040 210 L2040 1160 L-120 1160 Z" fill="url(#silk1)" opacity="0.52"/>
-  <path d="M-120 520 C260 280, 680 680, 1120 430 C1450 240, 1710 380, 2040 210" fill="none" stroke="url(#crest)" stroke-width="3"/>
-  <path d="M-100 710 C320 470, 790 830, 1260 560 C1560 390, 1800 540, 2040 420 L2040 1160 L-100 1160 Z" fill="url(#silk2)" opacity="0.62"/>
-  <path d="M-100 710 C320 470, 790 830, 1260 560 C1560 390, 1800 540, 2040 420" fill="none" stroke="url(#crest)" stroke-width="2"/>
-  <path d="M-80 890 C420 690, 960 980, 1480 760 C1740 650, 1920 710, 2040 660 L2040 1160 L-80 1160 Z" fill="url(#silk3)" opacity="0.72"/>
+  <rect width="1920" height="1080" fill="url(#sky)"/>
+  <rect width="1920" height="1080" fill="url(#aqua)"/>
+  <rect width="1920" height="1080" fill="url(#emerald)"/>
+  <rect width="1920" height="1080" fill="url(#prism)"/>
+  <path d="M-140 480 C240 220, 680 620, 1140 370 C1480 185, 1740 310, 2060 150 L2060 1180 L-140 1180 Z" fill="url(#glass1)" opacity="0.48"/>
+  <path d="M-140 480 C240 220, 680 620, 1140 370 C1480 185, 1740 310, 2060 150" fill="none" stroke="url(#rim)" stroke-width="2.5"/>
+  <path d="M-120 675 C320 430, 780 790, 1260 510 C1580 325, 1820 485, 2060 365 L2060 1180 L-120 1180 Z" fill="url(#glass2)" opacity="0.54"/>
+  <path d="M-120 675 C320 430, 780 790, 1260 510 C1580 325, 1820 485, 2060 365" fill="none" stroke="url(#rim)" stroke-width="2"/>
+  <path d="M-100 865 C440 660, 960 950, 1500 725 C1780 610, 1940 670, 2060 610 L2060 1180 L-100 1180 Z" fill="url(#glass3)" opacity="0.72"/>
 </svg>

@@ -29,12 +29,14 @@ Item {
 
     readonly property var entries: [
         { id: "privacy", title: "Privacy", sub: "App permissions & activity", badge: "Settings", icon: "../assets/app-icons/privacy.svg" },
-        { id: "files", title: "Files", sub: "Browse documents & folders", badge: "App", icon: "../assets/app-icons/files.svg" },
-        { id: "terminal", title: "Terminal", sub: "Command line shell", badge: "App", icon: "../assets/app-icons/terminal.svg" },
-        { id: "settings", title: "Settings", sub: "Appearance & wallpaper", badge: "Prefs", icon: "../assets/app-icons/settings.svg" },
-        { id: "about", title: "About LunaOS", sub: "Version & system details", badge: "Info", icon: "../assets/app-icons/about.svg" },
-        { id: "__prompt", title: "New Permission Request", sub: "Preview camera access dialog", badge: "Preview", icon: "../assets/app-icons/lock.svg" },
-        { id: "__theme", title: "Toggle Light / Dark Mode", sub: "Switch desktop appearance", badge: "Theme", icon: "../assets/app-icons/settings.svg" }
+        { id: "apps", title: "Apps & Compatibility", sub: "Flatpak, Ubuntu, Debian, AppImage & X11", badge: "Apps", icon: "../assets/app-icons/apps.svg" },
+        { id: "files", title: "Files", sub: "Browse local folders and documents", badge: "App", icon: "../assets/app-icons/files.svg" },
+        { id: "notes", title: "Notes", sub: "Write and organize quick notes", badge: "App", icon: "../assets/app-icons/notes.svg" },
+        { id: "photos", title: "Photos", sub: "Gallery and desktop wallpapers", badge: "App", icon: "../assets/app-icons/photos.svg" },
+        { id: "music", title: "Music", sub: "Local audio player", badge: "App", icon: "../assets/app-icons/music.svg" },
+        { id: "terminal", title: "Terminal", sub: "Interactive command shell", badge: "App", icon: "../assets/app-icons/terminal.svg" },
+        { id: "settings", title: "Settings", sub: "Appearance, hardware drivers & apps", badge: "Prefs", icon: "../assets/app-icons/settings.svg" },
+        { id: "about", title: "About LunaOS", sub: "Version & system details", badge: "Info", icon: "../assets/app-icons/about.svg" }
     ]
 
     function filteredEntries() {

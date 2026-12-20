@@ -11,32 +11,32 @@ QtObject {
     property bool reducedTransparency: false
     property bool reducedMotion: false
 
-    // Translucent frosted glass surfaces
-    readonly property color desktopBg: darkMode ? "#091026" : "#DCE6F5"
+    // Translucent Liquid Glass surfaces (latest macOS crystal style)
+    readonly property color desktopBg: darkMode ? "#07132D" : "#DCE6F5"
     readonly property color menuBarBg: reducedTransparency
-        ? (darkMode ? "#151924" : "#F5F7FB")
-        : (darkMode ? "#7A0D1324" : "#A6FFFFFF")
-    readonly property color menuBarBorder: darkMode ? "#26FFFFFF" : "#180F172A"
+        ? (darkMode ? "#131926" : "#F5F7FB")
+        : (darkMode ? "#2E09132B" : "#44FFFFFF")
+    readonly property color menuBarBorder: darkMode ? "#1EFFFFFF" : "#180F172A"
 
     readonly property color windowBg: reducedTransparency
-        ? (darkMode ? "#1A1E28" : "#F8FAFC")
-        : (darkMode ? "#DA151926" : "#E6FFFFFF")
+        ? (darkMode ? "#181D2B" : "#F8FAFC")
+        : (darkMode ? "#CC141B2D" : "#DAFFFFFF")
     readonly property color sidebarBg: reducedTransparency
-        ? (darkMode ? "#141822" : "#EDF1F7")
-        : (darkMode ? "#99101420" : "#B8EDF2F9")
-    readonly property color cardBg: darkMode ? "#16FFFFFF" : "#B8FFFFFF"
-    readonly property color cardBgHover: darkMode ? "#24FFFFFF" : "#E0FFFFFF"
-    readonly property color controlBg: darkMode ? "#20FFFFFF" : "#120F172A"
-    readonly property color controlBgHover: darkMode ? "#30FFFFFF" : "#1F0F172A"
+        ? (darkMode ? "#131826" : "#EDF2F9")
+        : (darkMode ? "#660E1528" : "#80FFFFFF")
+    readonly property color cardBg: darkMode ? "#18FFFFFF" : "#B8FFFFFF"
+    readonly property color cardBgHover: darkMode ? "#26FFFFFF" : "#DCFFFFFF"
+    readonly property color controlBg: darkMode ? "#22FFFFFF" : "#140F172A"
+    readonly property color controlBgHover: darkMode ? "#32FFFFFF" : "#220F172A"
 
     readonly property color dockBg: reducedTransparency
-        ? (darkMode ? "#1B202E" : "#EDF2F8")
-        : (darkMode ? "#66141A2E" : "#7AFFFFFF")
-    readonly property color dockBorder: darkMode ? "#40FFFFFF" : "#80FFFFFF"
-    readonly property color specularHighlight: darkMode ? "#4AFFFFFF" : "#CCFFFFFF"
+        ? (darkMode ? "#1A2133" : "#EDF2F8")
+        : (darkMode ? "#4D121E3A" : "#66FFFFFF")
+    readonly property color dockBorder: darkMode ? "#52FFFFFF" : "#99FFFFFF"
+    readonly property color specularHighlight: darkMode ? "#5EFFFFFF" : "#DDF5FBFF"
 
-    readonly property color border: darkMode ? "#22FFFFFF" : "#1A0F172A"
-    readonly property color borderStrong: darkMode ? "#38FFFFFF" : "#2E0F172A"
+    readonly property color border: darkMode ? "#26FFFFFF" : "#1E0F172A"
+    readonly property color borderStrong: darkMode ? "#42FFFFFF" : "#300F172A"
     readonly property color shadow: darkMode ? "#99000000" : "#300F172A"
 
     // Clean, calm typography hierarchy
@@ -65,13 +65,13 @@ QtObject {
     readonly property color trafficZoom: "#28C840"
     readonly property color trafficInactive: darkMode ? "#4D5566" : "#CBD5E1"
 
-    // Proportions
-    readonly property int menuBarHeight: 28
-    readonly property int dockHeight: 74
-    readonly property int titleBarHeight: 44
-    readonly property int windowRadius: 18
-    readonly property int panelRadius: 14
-    readonly property int cardRadius: 12
+    // Latest macOS rounded geometry
+    readonly property int menuBarHeight: 32
+    readonly property int dockHeight: 76
+    readonly property int titleBarHeight: 46
+    readonly property int windowRadius: 22
+    readonly property int panelRadius: 16
+    readonly property int cardRadius: 14
 
     readonly property int sp1: 4
     readonly property int sp2: 8

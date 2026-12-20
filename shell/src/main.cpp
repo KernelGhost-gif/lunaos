@@ -9,9 +9,12 @@
 #include <QUrl>
 #include <QtQuick/QQuickWindow>
 
+#include "common/AppCompatService.h"
+#include "common/FilesService.h"
 #include "common/IconProvider.h"
 #include "common/LunaState.h"
 #include "common/PermissionBrokerModel.h"
+#include "common/TerminalService.h"
 #include "common/WindowModel.h"
 
 int main(int argc, char **argv)
@@ -53,6 +56,9 @@ int main(int argc, char **argv)
 
     LunaState luna;
     PermissionBrokerModel broker;
+    FilesService filesService;
+    TerminalService terminalService;
+    AppCompatService appCompat;
     WindowModel windows;
 
     QQmlApplicationEngine engine;
@@ -60,6 +66,9 @@ int main(int argc, char **argv)
 
     engine.rootContext()->setContextProperty(QStringLiteral("luna"), &luna);
     engine.rootContext()->setContextProperty(QStringLiteral("broker"), &broker);
+    engine.rootContext()->setContextProperty(QStringLiteral("filesService"), &filesService);
+    engine.rootContext()->setContextProperty(QStringLiteral("terminalService"), &terminalService);
+    engine.rootContext()->setContextProperty(QStringLiteral("appCompat"), &appCompat);
     engine.rootContext()->setContextProperty(QStringLiteral("windows"), &windows);
     engine.rootContext()->setContextProperty(QStringLiteral("waylandSocketName"), parser.value(socketOption));
     engine.rootContext()->setContextProperty(QStringLiteral("previewOpenWindows"), parser.isSet(previewWindowsOption));

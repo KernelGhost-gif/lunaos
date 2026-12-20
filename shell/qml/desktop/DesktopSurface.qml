@@ -18,8 +18,12 @@ Item {
         const specs = {
             "privacy": { title: "Privacy", subtitle: "", icon: "../assets/app-icons/privacy.svg", component: privacyPage, w: 780, h: 520 },
             "files": { title: "Files", subtitle: "", icon: "../assets/app-icons/files.svg", component: filesPage, w: 780, h: 500 },
-            "terminal": { title: "Terminal", subtitle: "", icon: "../assets/app-icons/terminal.svg", component: terminalPage, w: 700, h: 460 },
-            "settings": { title: "Settings", subtitle: "", icon: "../assets/app-icons/settings.svg", component: settingsPage, w: 740, h: 500 },
+            "apps": { title: "Apps", subtitle: "", icon: "../assets/app-icons/apps.svg", component: appsPage, w: 760, h: 520 },
+            "notes": { title: "Notes", subtitle: "", icon: "../assets/app-icons/notes.svg", component: notesPage, w: 760, h: 500 },
+            "photos": { title: "Photos", subtitle: "", icon: "../assets/app-icons/photos.svg", component: photosPage, w: 760, h: 480 },
+            "music": { title: "Music", subtitle: "", icon: "../assets/app-icons/music.svg", component: musicPage, w: 680, h: 460 },
+            "terminal": { title: "Terminal", subtitle: "", icon: "../assets/app-icons/terminal.svg", component: terminalPage, w: 720, h: 460 },
+            "settings": { title: "Settings", subtitle: "", icon: "../assets/app-icons/settings.svg", component: settingsPage, w: 760, h: 510 },
             "about": { title: "About LunaOS", subtitle: "", icon: "../assets/app-icons/about.svg", component: aboutPage, w: 360, h: 390 }
         }
         return specs[appId]
@@ -236,6 +240,10 @@ Item {
     Component { id: appWindowComponent; AppWindow {} }
     Component { id: privacyPage; PrivacyCenterPage {} }
     Component { id: filesPage; FilesPage {} }
+    Component { id: appsPage; AppsPage {} }
+    Component { id: notesPage; NotesPage {} }
+    Component { id: photosPage; PhotosPage {} }
+    Component { id: musicPage; MusicPage {} }
     Component { id: terminalPage; TerminalPage {} }
     Component { id: settingsPage; SettingsPage {} }
     Component { id: aboutPage; AboutPage {} }

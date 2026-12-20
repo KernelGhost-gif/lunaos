@@ -43,6 +43,10 @@ qt_add_qml_module(lunaos-desktop
         qml/system/PermissionDialog.qml
         qml/pages/PrivacyCenterPage.qml
         qml/pages/FilesPage.qml
+        qml/pages/AppsPage.qml
+        qml/pages/NotesPage.qml
+        qml/pages/PhotosPage.qml
+        qml/pages/MusicPage.qml
         qml/pages/TerminalPage.qml
         qml/pages/SettingsPage.qml
         qml/pages/AboutPage.qml
@@ -57,6 +61,12 @@ qt_add_qml_module(lunaos-desktop
         src/common/LunaState.cpp
         src/common/PermissionBrokerModel.h
         src/common/PermissionBrokerModel.cpp
+        src/common/FilesService.h
+        src/common/FilesService.cpp
+        src/common/TerminalService.h
+        src/common/TerminalService.cpp
+        src/common/AppCompatService.h
+        src/common/AppCompatService.cpp
         src/common/WindowModel.h
         src/common/WindowModel.cpp
         src/common/IconProvider.h
