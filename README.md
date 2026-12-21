@@ -19,6 +19,8 @@
 
 The boundaries are described in [the architecture](docs/ARCHITECTURE.md), [threat model](docs/THREAT_MODEL.md), [ORBIT integration plan](docs/ORBIT_INTEGRATION.md), [advanced security ideas](docs/ADVANCED_SECURITY_IDEAS.md), and [desktop UX direction](docs/DESKTOP_UX.md).
 
+The Qt 6 / QML Wayland desktop shell lives in a separate repository: [KernelGhost-gif/lunaos-desktop](https://github.com/KernelGhost-gif/lunaos-desktop). This repository (`lunaos`) contains no QML or desktop shell code.
+
 ## Repository layout
 
 | Path | Purpose | Status |
