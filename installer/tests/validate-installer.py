@@ -21,4 +21,4 @@ failed = [name for name, passed in required.items() if not passed]
 for name, passed in required.items():
     print(f"{'PASS' if passed else 'FAIL'} {name}")
 if failed:
-    raise SystemExit(f"{len(failed}} installer checks failed")
+    raise SystemExit(f"{len(failed)} installer checks failed")
