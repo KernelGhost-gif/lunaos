@@ -2,7 +2,7 @@
 
 **LunaOS is a security-first Linux desktop operating system project.** Its design goal is to make isolation, least privilege, verified software and understandable privacy controls the default, while delivering a polished, coherent desktop experience.
 
-> **Project status: bootstrap / architecture stage.** This repository does not yet contain a bootable OS, kernel tree, installer, package manager, app manager, compositor or a completed application sandbox. The files added so far are hardening inputs and specifications. They become protections only after they are integrated into a built image and verified on real hardware and adversarial test systems.
+> **Project status: bootstrap / architecture stage.** A Debian Live text-installer preview can now be built from this repository, but it installs a Debian 13 base with LunaOS project branding—not a completed LunaOS operating system. There is still no custom kernel, integrated app confinement runtime, signed verified-boot chain, immutable root, or finished updater.
 
 ## Security objective
 
@@ -21,16 +21,28 @@ The boundaries are described in [the architecture](docs/ARCHITECTURE.md), [threa
 
 The Qt 6 / QML Wayland desktop shell lives in a separate repository: [KernelGhost-gif/lunaos-desktop](https://github.com/KernelGhost-gif/lunaos-desktop). This repository (`lunaos`) contains no QML or desktop shell code.
 
+## Text installer preview
+
+The `installer/` directory builds a bootable Debian Live x86-64 ISO with a whiptail text installer. It supports UEFI and legacy BIOS boot, a GPT disk layout, guarded whole-disk installation, and a Debian 13 base preview. Build and test instructions are in [installer/README.md](installer/README.md). The target installation downloads Debian packages and therefore requires a network connection.
+
+```sh
+sudo apt-get install live-build debootstrap xorriso squashfs-tools grub-pc-bin grub-efi-amd64-bin mtools dosfstools
+sudo ./installer/build-iso.sh
+```
+
+The resulting `dist/lunaos-installer-amd64.iso` is an installer preview, not a production LunaOS release. Its limitations are disclosed in the live installer and installed system.
+
 ## Repository layout
 
 | Path | Purpose | Status |
 |---|---|---|
+| `installer/` | Debian Live text installer ISO, disk installer and QEMU smoke test | Experimental preview |
 | `security/kernel/` | Linux Kconfig hardening fragment | Initial fragment; target-kernel merge still required |
 | `security/boot/` | Secure boot command-line policy | Reference input; not yet installed by a bootloader |
 | `security/sysctl/` | Runtime kernel hardening defaults | Reference input; must be validated against target kernel |
 | `security/policies/` | Default-deny application policy example | Specification only; no policy engine yet |
 | `scripts/check_security_baseline.py` | Static policy consistency checks | Implemented |
-| `.github/workflows/` | Baseline regression check | Implemented |
+| `.github/workflows/` | Baseline and installer image CI | Implemented |
 
 ## First checks
 
@@ -38,9 +50,10 @@ Requirements: Python 3.11 or newer.
 
 ```sh
 python3 scripts/check_security_baseline.py
+python3 installer/tests/validate-installer.py
 ```
 
-This verifies that the checked-in baseline inputs remain internally consistent. It does **not** build a kernel, load SELinux policy, launch ORBIT, install Landlock/seccomp filters, test Secure Boot, or prove sandbox escape resistance.
+The security baseline verifies that reference inputs remain internally consistent. It does **not** build a custom kernel, load SELinux policy, launch ORBIT, install Landlock/seccomp filters, test Secure Boot, or prove sandbox escape resistance. Installer CI builds the image and boots it in QEMU; see the installer workflow for the tested artifact.
 
 ## Security principles
 
