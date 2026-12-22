@@ -18,10 +18,10 @@ lb config \
     --distribution trixie \
     --architecture amd64 \
     --binary-image iso-hybrid \
-    --bootloaders 'grub-pc grub-efi' \
+    --bootloader grub-pc \
     --archive-areas 'main contrib non-free-firmware' \
     --apt-recommends false \
-    --debian-installer none \
+    --debian-installer false \
     --iso-application 'LunaOS Experimental Installer' \
     --iso-publisher 'LunaOS Project' \
     --iso-volume 'LUNAOS_TUI_01' \
