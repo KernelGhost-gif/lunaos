@@ -23,6 +23,8 @@ lb config \
     --apt-recommends false \
     --debian-installer false \
     --security false \
+    --linux-packages none \
+    --bootloaders 'grub-pc grub-efi' \
     --iso-application 'LunaOS Experimental Installer' \
     --iso-publisher 'LunaOS Project' \
     --iso-volume 'LUNAOS_TUI_01' \
