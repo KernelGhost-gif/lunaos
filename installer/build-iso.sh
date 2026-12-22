@@ -16,12 +16,13 @@ cd "$WORK_DIR"
 lb config \
     --mode debian \
     --distribution trixie \
-    --architecture amd64 \
-    --binary-image iso-hybrid \
+    --architectures amd64 \
+    --binary-images iso-hybrid \
     --bootloader grub-pc \
     --archive-areas 'main contrib non-free-firmware' \
     --apt-recommends false \
     --debian-installer false \
+    --security false \
     --iso-application 'LunaOS Experimental Installer' \
     --iso-publisher 'LunaOS Project' \
     --iso-volume 'LUNAOS_TUI_01' \
