@@ -20,7 +20,8 @@
     "l4_toolchain_git_blob": "3d33736cb77eb42d60e22f5db449a61332c25860e4e09288a53c4fc59cc8b6b4",
     "l4_target_spec_git_blob": "47b0720e3ffc95794b68b3107ada6f7aef06221665ae73d257c11ddc72d778b0",
     "l4_cargo_config_git_blob": "aac471e91d005ba395fdda0f6f1780b7467e0346b5c70615669951803add2cd7",
-    "l4_main_git_blob_before_ready_marker": "9ab73d7cd31e7e3f198d216e8086977dedc6ec6d440bb2e619a28ad708e3f616"
+    "l4_main_git_blob_before_ready_marker": "9ab73d7cd31e7e3f198d216e8086977dedc6ec6d440bb2e619a28ad708e3f616",
+    "l4_manifest_git_blob": "d04a9e7c403654edc0fe711810d939259e98a6684da786426ecb90c85695cd17"
   },
   "rust_sel4": {
     "repository": "https://github.com/seL4/rust-sel4.git",
@@ -33,7 +34,9 @@
       "llvm-tools-preview",
       "rust-analyzer"
     ],
-    "compatible_sel4_release": "17.0.0"
+    "compatible_sel4_release": "17.0.0",
+    "aarch64_target_spec_git_blob": "a97b5039655bb7978a42da9ad8e0dc600277873b",
+    "build_lock_semantics": "Cargo.lock and SHA-256 registry checksums are enforced with --locked; git dependencies in manifests have fixed revisions."
   },
   "sel4": {
     "repository": "https://github.com/seL4/seL4.git",
