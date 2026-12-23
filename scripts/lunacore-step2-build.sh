@@ -45,8 +45,9 @@ clone_at() {
   local url="$1"
   local revision="$2"
   local destination="$3"
+  local object_format="$4"
   mkdir -p "$(dirname "$destination")"
-  git init --quiet --initial-branch=step2 "$destination"
+  git init --quiet --object-format="$object_format" --initial-branch=step2 "$destination"
   git -C "$destination" remote add origin "$url"
   git -C "$destination" fetch --quiet --depth 1 origin "$revision"
   git -C "$destination" checkout --quiet --detach FETCH_HEAD
@@ -59,8 +60,8 @@ rm -rf "$WORK"
 mkdir -p "$SOURCES" "$WORK/artifacts"
 
 log "Fetching exact source revisions"
-clone_at "$ORBIT_URL" "$ORBIT_REV" "$ORBIT_ROOT"
-clone_at "$RUST_SEL4_URL" "$RUST_SEL4_REV" "$RUST_SEL4_ROOT"
+clone_at "$ORBIT_URL" "$ORBIT_REV" "$ORBIT_ROOT" "sha256"
+clone_at "$RUST_SEL4_URL" "$RUST_SEL4_REV" "$RUST_SEL4_ROOT" "sha1"
 
 verify_blob() {
   local repository="$1"
