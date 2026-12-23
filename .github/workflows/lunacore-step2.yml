@@ -1,0 +1,53 @@
+name: LunaCore Step 2 — Reproducible Build and QEMU Boot
+
+on:
+  push:
+    branches:
+      - phase2/lunacore-boot-validation
+    paths:
+      - "platform/lunacore/**"
+      - "patches/lunacore/**"
+      - "scripts/lunacore-step2-*.sh"
+      - ".github/workflows/lunacore-step2.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lunacore-step2-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  aarch64-qemu-arm-virt:
+    name: AArch64 seL4 / qemu-arm-virt
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout LunaOS validation harness
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 1
+
+      - name: Install pinned Nix
+        uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086
+        with:
+          enable_kvm: false
+          extra_nix_config: |
+            extra-substituters = https://coliasgroup.cachix.org
+            extra-trusted-public-keys = coliasgroup.cachix.org-1:vYRVaHS5FCjsGmVVXlzF5LaIWjeEK17W+MHxK886zIE=
+
+      - name: Verify pinned inputs, build LunaCore and boot QEMU
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          bash scripts/lunacore-step2-build.sh
+
+      - name: Upload boot logs, build hashes and ELF artifacts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: lunacore-step2-aarch64-${{ github.sha }}
+          path: out/lunacore-step2/artifacts/
+          if-no-files-found: warn
+          retention-days: 30
