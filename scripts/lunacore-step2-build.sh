@@ -62,6 +62,28 @@ log "Fetching exact source revisions"
 clone_at "$ORBIT_URL" "$ORBIT_REV" "$ORBIT_ROOT"
 clone_at "$RUST_SEL4_URL" "$RUST_SEL4_REV" "$RUST_SEL4_ROOT"
 
+verify_blob() {
+  local repository="$1"
+  local revision="$2"
+  local path="$3"
+  local lock_key="$4"
+  local expected actual
+  expected="$(lock_value "$lock_key")"
+  actual="$(git -C "$repository" rev-parse "$revision:$path")"
+  [[ "$actual" == "$expected" ]] || die "locked blob mismatch for $path: expected $expected, got $actual"
+}
+
+log "Verifying content hashes for manifests, lockfiles, target and toolchain files"
+verify_blob "$ORBIT_ROOT" "$ORBIT_REV" "L4/Cargo.toml" "orbit.l4_manifest_git_blob"
+verify_blob "$ORBIT_ROOT" "$ORBIT_REV" "L4/Cargo.lock" "orbit.l4_cargo_lock_git_blob"
+verify_blob "$ORBIT_ROOT" "$ORBIT_REV" "L4/toolchain/cargo-config.toml" "orbit.l4_cargo_config_git_blob"
+verify_blob "$ORBIT_ROOT" "$ORBIT_REV" "L4/toolchain/rust-toolchain.toml" "orbit.l4_toolchain_git_blob"
+verify_blob "$ORBIT_ROOT" "$ORBIT_REV" "L4/toolchain/targets/aarch64-sel4.json" "orbit.l4_target_spec_git_blob"
+verify_blob "$ORBIT_ROOT" "$ORBIT_REV" "L4/src/main.rs" "orbit.l4_main_git_blob_before_ready_marker"
+verify_blob "$RUST_SEL4_ROOT" "$RUST_SEL4_REV" "Cargo.lock" "rust_sel4.cargo_lock_git_blob"
+verify_blob "$RUST_SEL4_ROOT" "$RUST_SEL4_REV" "rust-toolchain.toml" "rust_sel4.rust_toolchain_git_blob"
+verify_blob "$RUST_SEL4_ROOT" "$RUST_SEL4_REV" "support/targets/aarch64-sel4.json" "rust_sel4.aarch64_target_spec_git_blob"
+
 log "Applying the one-line diagnostic serial marker overlay"
 git -C "$ORBIT_ROOT" apply --check "$PATCH" || die "ready-marker patch does not apply cleanly"
 git -C "$ORBIT_ROOT" apply "$PATCH"
