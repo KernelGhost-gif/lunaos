@@ -36,7 +36,20 @@
     ],
     "compatible_sel4_release": "17.0.0",
     "aarch64_target_spec_git_blob": "a97b5039655bb7978a42da9ad8e0dc600277873b",
-    "build_lock_semantics": "Cargo.lock and SHA-256 registry checksums are enforced with --locked; git dependencies in manifests have fixed revisions."
+    "build_lock_semantics": "Cargo.lock and SHA-256 registry checksums are enforced with --locked; git dependencies in manifests have fixed revisions.",
+    "rust_toolchain_git_blob": "88eeb7058bbc9965a3bb91bea7c79d3366963aec",
+    "build_dependencies": [
+      "nixpkgs pinned by the keep/53c4f440db47a727388f489cf349175c tag and archive SHA-256",
+      "CMake and Ninja",
+      "device-tree compiler (dtc)",
+      "libxml2",
+      "Python 3.12 and seL4 Python build dependencies",
+      "pinned QEMU 9.0.0 and two content-hashed patches",
+      "AArch64 bare-metal cross compiler from the pinned nixpkgs snapshot",
+      "libclang/bindgen hook from the pinned nixpkgs snapshot",
+      "Rust standard library sources from the pinned nightly rust-src component",
+      "Cargo registry dependency archives verified by Cargo.lock checksums"
+    ]
   },
   "sel4": {
     "repository": "https://github.com/seL4/seL4.git",
