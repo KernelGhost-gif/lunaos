@@ -58,9 +58,17 @@ child_binary() {
 }
 
 build_children() {
+  local lock_mode="${1:-locked}"
+  local lock_args=()
+  if [[ "$lock_mode" == "locked" ]]; then
+    lock_args+=(--locked)
+  elif [[ "$lock_mode" != "update-lock" ]]; then
+    echo "Unknown Step 4 lock mode: $lock_mode" >&2
+    return 2
+  fi
   cargo +"$RUST_TOOLCHAIN" build \
     --manifest-path "$STEP4_WORK/Cargo.toml" \
-    --locked --release --package spawn-task-child --bins \
+    "${lock_args[@]}" --release --package spawn-task-child --bins \
     --target aarch64-unknown-none \
     -Z build-std=core,alloc,compiler_builtins \
     -Z build-std-features=compiler-builtins-mem
@@ -93,7 +101,12 @@ find "$STEP4_SOURCE" -type f -print0 | sort -z | xargs -0 sha256sum \
 
 # Clean build 1: preserve all six child binaries and the bootstrap ELF.
 cargo +"$RUST_TOOLCHAIN" clean --manifest-path "$STEP4_WORK/Cargo.toml"
-build_children
+# The pinned upstream lock predates the isolated two-member workspace.
+# Resolve the workspace once using the pinned package versions, record the
+# resulting lockfile as an artifact, and use --locked for every subsequent
+# build (including the second clean reproduction).
+build_children update-lock
+cp "$STEP4_WORK/Cargo.lock" "$STEP4_ARTIFACTS/step4-Cargo.lock"
 build_root
 mkdir -p "$STEP4_ARTIFACTS/first-build"
 for name in luna-service app-endpoint app-memory-read app-memory-write app-device app-resource; do
