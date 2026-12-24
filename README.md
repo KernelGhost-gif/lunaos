@@ -28,6 +28,7 @@ See [Architecture Baseline](docs/ARCHITECTURE_BASELINE.md), [Component Boundarie
 |---|---|---|
 | Foundation audit | [Foundation Audit](docs/FOUNDATION_AUDIT.md) | Does not mean all proposed features exist |
 | Step 2 seL4 bring-up | [Step 2 validation contract](docs/LUNACORE_STEP2.md), CI run [51377624105](https://github.com/KernelGhost-gif/lunaos/actions/runs/51377624105) | QEMU simulation only; no physical-board or whole-system security proof |
+| Step 4 capability-isolation prototype | [Bootstrap](docs/LUNACORE_BOOTSTRAP.md), [capability model](docs/CAPABILITY_MODEL.md), [isolation tests](docs/ISOLATION_TESTS.md) | Source is present; acceptance awaits the main-branch build/QEMU run and reproducibility evidence |
 | Architecture baseline | The documents linked above | Target design, not an implemented service graph |
 | Debian text installer preview | [Installer documentation](installer/README.md) | Installs a Debian 13 preview base with LunaOS branding; it is not the LunaCore/seL4 boot path |
 
@@ -46,7 +47,7 @@ No current QEMU result establishes IOMMU/SMMU or DMA isolation, physical firmwar
 | `docs/ARCHITECTURE_DECISIONS.md` | Explicit architecture decisions and rejected alternatives |
 | `docs/SECURITY_ARCHITECTURE.md` | Boot, storage, update, DMA and application security model |
 | `docs/ROADMAP.md` | Ordered implementation phases and exit criteria |
-| `platform/lunacore/` | Pinned seL4 bring-up and validation inputs |
+| `platform/lunacore/` | Pinned seL4 bring-up and validation inputs, including the separate Step 4 prototype |
 | `security/` | Earlier Linux hardening reference inputs; not the native seL4 enforcement layer |
 | `installer/` | Experimental Debian-based installer preview |
 

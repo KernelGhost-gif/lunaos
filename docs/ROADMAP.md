@@ -24,26 +24,39 @@ The order is based on trust and interface dependencies. A visual shell, package 
 
 **Exit gate:** one approved architecture baseline, no conflicting sibling-kernel boot flow, repository and license ownership understood, and Step 2 reproducible artifact retained.
 
-## 1. LunaCore bootstrap and capability-delegation prototype
+## 1. LunaCore bootstrap and capability-isolation prototype
 
-**This is the recommended Step 4 milestone.**
+**Implementation:** `platform/lunacore/step4/`, committed directly to `main`. This is a second AArch64 seL4 image and Cargo workspace; it does not modify the original Step 2 root-task source, overlay or binary.
 
-Build a small seL4 system composition that proves the initial root task can delegate limited authority to isolated service and application tasks. Do not rewrite the existing Step 2 root task as an unreviewed refactor. Preserve its successful image and QEMU boot test as a regression target; implement the capability prototype as a separate test image or isolated branch of the bring-up code.
+**Implemented in source**
+- [x] Carve a bounded 16 MiB root construction Untyped pool and enforce object-count/byte accounting.
+- [x] Delete original boot Untyped caps after creating the bounded pool; delegate a separate 64 KiB Untyped pool only to the service.
+- [x] Create one service and five independent probe tasks with distinct TCBs, CSpaces, ASID-assigned VSpaces and IPC buffers.
+- [x] Map task-specific ELF frames, zero destination pages, reject writable/executable overlap and apply execute-never to non-executable pages.
+- [x] Delegate a receive-only service endpoint and a send-only, non-granting application endpoint with badge `0x201`.
+- [x] Map a private canary only in the service VSpace; provide separate read and write probes.
+- [x] Add unassigned-endpoint, device-address and service-pool retype probes.
+- [x] Configure per-task kernel fault endpoints, verify badges/labels and suspend faulted tasks.
+- [x] Delete construction-only root pool, temporary fault slots, source endpoint/notification/fault caps, ASIDControl, IRQControl, DomainSet and BootInfo frame.
+- [x] Inventory active mapping and ASID capabilities that must remain live while child VSpaces exist.
+- [x] Preserve the Step 2 build/positive/negative QEMU path as the first regression gate and append a separate Step 4 build/test.
 
-Deliverables:
-- Pinned seL4 kernel, Rust toolchain, target configuration and loader inputs identical to the Step 2 lock unless a justified revision is separately reviewed.
-- A declarative boot/service manifest describing task images, memory/object pools, endpoints, scheduling budgets and intended capabilities.
-- Minimal root task that validates the manifest, allocates a bounded set of objects, creates child CSpaces/VSpaces/TCBs and delegates only listed capabilities.
-- A privileged service task with one test endpoint and one resource pool.
-- An untrusted probe application with its own CSpace/VSpace and only one endpoint capability.
-- Machine-readable capability inventory before and after delegation.
-- Negative tests that attempt to invoke an unassigned endpoint, map an unauthorized frame, access a device capability and allocate outside the app pool.
-- A defined bootstrap authority reduction/handoff test. If any broad capability must remain, document why and how it is constrained.
-- Positive and negative QEMU serial tests, deterministic ELF build comparison and retained artifact hashes.
+**CI acceptance gate — pending evidence**
+- [ ] Step 2 regression build, clean-build hash comparison and positive/negative QEMU boots pass on the current `main` head.
+- [ ] Step 4 bootstrap emits one ready marker and creates six unique child tasks.
+- [ ] Authorized IPC succeeds; unassigned endpoint invocation produces a CapFault.
+- [ ] Private canary read and write attempts produce VMFaults.
+- [ ] Unmapped device-address load produces a VMFault. This is not an IOMMU/DMA test.
+- [ ] Service-pool retype attempt without an Untyped cap produces a CapFault; service allocation accounting remains stable.
+- [ ] All faults are contained, the service remains responsive, and the final marker appears once.
+- [ ] Two clean Step 4 builds produce identical bootstrap and child ELF hashes.
+- [ ] CI uploads the serial log, test report, event-sourced capability inventory, boot ELF, hashes and checksums.
 
-**Not in Step 4:** full ORBIT, filesystem, network stack, LunaPM, Tell, Linux guest, desktop environment or production key handoff.
+**Residual authority:** the initial root task retains its CNode/VSpace/TCB, root image/IPC mappings, ASID pool, active frame/page-table mapping capabilities, child TCB administration caps and health/fault endpoints. These are disclosed, not described as full self-demotion. A QEMU success does not prove formal security properties, physical device isolation or DMA/IOMMU behavior.
 
-**Exit gate:** QEMU shows the bootstrap creating at least one isolated service and one untrusted task; IPC works only through the assigned endpoint; all unauthorized capability tests fail; the final capability inventory matches the manifest; the bootstrap no longer holds unexplained global authority; the image reproduces.
+Detailed contracts: [LUNACORE_BOOTSTRAP.md](LUNACORE_BOOTSTRAP.md), [CAPABILITY_MODEL.md](CAPABILITY_MODEL.md), [ISOLATION_TESTS.md](ISOLATION_TESTS.md), [COMPOSITION_FRAMEWORK.md](COMPOSITION_FRAMEWORK.md).
+
+**Exit gate:** do not mark Step 4 complete until the main-branch workflow proves the original Step 2 regression, both clean Step 4 builds, all runtime faults/positive IPC, and the uploaded machine-readable report.
 
 ## 2. Core service composition and device boundaries
 
@@ -205,30 +218,29 @@ This work begins in parallel with Stage 2 hardware bring-up, but production clai
 
 | Item | State | Evidence |
 |---|---|---|
-| Phase 1 foundation audit | Complete | phase1/foundation-audit branch and docs/FOUNDATION_AUDIT.md |
-| Step 2 AArch64 QEMU boot | Verified in stated scope | GitHub Actions run 51377624105; serial log and artifact |
-| Root-task reproducibility | Verified in same runner/build environment | Matching SHA-256 a39ec658e4885ca678a7ff2d7ed5785808cd5fbfabafa1e46ad1249440eeeb18 |
-| Physical hardware boot | Unresolved | No physical platform test |
-| Capability delegation to independent services | Not implemented | No service graph or capability acceptance tests |
-| Native ORBIT app isolation | Not implemented | Current seL4 root task is not an app supervisor |
-| LunaPM production trust | Not implemented | Existing Luna 0.9.5 is a shell-recipe experiment |
-| Tell compiler/runtime/ABI | Unresolved | No grammar/compiler/runtime or module ABI found |
-| Linux guest | Not implemented | No VMM integrated into LunaOS |
-| Secure boot / TPM / A-B updates | Not implemented | No boot trust/update pipeline validated |
+| Phase 1 foundation audit | Merged into `main` | PR #3 and `docs/FOUNDATION_AUDIT.md` |
+| Step 2 AArch64 seL4/QEMU boot | Verified in the stated simulation scope | Actions run 51377624105 and [Step 2 contract](LUNACORE_STEP2.md) |
+| Step 2 root-task reproducibility | Verified on the same hosted runner/build environment | Matching SHA-256 `a39ec658e4885ca678a7ff2d7ed5785808cd5fbfabafa1e46ad1249440eeeb18` |
+| Step 3 architecture baseline | Merged into `main` | PR #3; architecture/security documents |
+| Step 4 capability prototype | Source implementation committed to `main`; CI acceptance pending | `platform/lunacore/step4/` and `scripts/lunacore-step4-build.sh` |
+| Step 4 runtime isolation | Pending CI test evidence | QEMU tests and machine-readable checker |
+| Physical hardware and DMA isolation | Not tested | QEMU user-mode address-translation probe only |
+| Formal verification of the composed system | Not established | No proof of the composed LunaOS system |
+| Native ORBIT production supervisor | Not implemented | Step 4 is a bounded bootstrap proof-of-concept |
+| LunaPM production trust and Tell runtime | Not implemented | Future milestones |
+| Linux guest and graphical environment | Not implemented | Requires a later, separately reviewed VMM decision |
 
-## Recommended Step 4 deliverable
+## Recommended Step 5 deliverable
 
-**LunaCore Bootstrap and Capability Delegation Prototype.**
+**Core service composition and device boundaries.**
 
-Build a second, isolated AArch64 QEMU image or test target without rewriting the successful Step 2 root-task image. Demonstrate:
+Build the smallest always-on service graph on top of the task and capability primitives:
 
-1. The root task reads an explicit service/capability manifest.
-2. It creates one service task and one probe application task with separate CSpaces/VSpaces.
-3. The service receives only a dedicated endpoint and resource pool.
-4. The application receives only the designated client endpoint and its own memory.
-5. Positive IPC succeeds; unassigned endpoint, device, frame and allocation attempts fail.
-6. The bootstrap capability inventory is compared with the manifest; unused broad capabilities are removed or the retained authority is explicitly documented.
-7. Failure to allocate or authorize any required object prevents the application from starting.
-8. Root-task and test images reproduce, and QEMU serial artifacts preserve all positive/negative evidence.
+1. Define a declarative service manifest with bounded object pools, task images, capability recipients and IPC versions.
+2. Move task lifecycle, fault monitoring and restart policy into a narrow supervisor task. Define a safe handoff for retained mapping and ASID authority rather than allowing the initial root task to become the permanent manager.
+3. Introduce a versioned IPC contract for a console service and one device-independent service.
+4. Add task/service lifecycle tests covering startup, timeout, fault, suspend, restart and resource reclamation.
+5. Start the UART/console driver only after its device mapping, IRQ ownership and service boundary have an explicit capability specification. Keep raw device and IRQ authority out of applications.
+6. Evaluate CapDL for a reviewed static boot object/capability graph while preserving a Rust-based dynamic supervisor for future ORBIT launches.
 
-Do not implement the Linux guest, full ORBIT, LunaPM, Tell, filesystem, production crypto or custom GUI in Step 4. The deliverable is proof of the first real LunaCore privilege transition, not another large collection of subsystems.
+Do not combine this with a complete filesystem, network stack, Linux guest, LunaPM, Tell compiler or desktop. Step 5 should strengthen service composition, handoff and lifecycle contracts before adding broad subsystems.

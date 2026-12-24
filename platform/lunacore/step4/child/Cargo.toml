@@ -1,0 +1,41 @@
+[package]
+name = "spawn-task-child"
+autobins = false
+version = "0.1.0"
+edition = "2024"
+license = "BSD-2-Clause"
+
+[dependencies]
+one-shot-mutex = "0.2.1"
+sel4 = { path = "../../../../rust-sel4/crates/sel4" }
+sel4-dlmalloc = { path = "../../../../rust-sel4/crates/sel4-dlmalloc" }
+sel4-panicking-env = { path = "../../../../rust-sel4/crates/sel4-panicking/env" }
+sel4-runtime-common = { path = "../../../../rust-sel4/crates/sel4-runtime-common", features = ["sel4"] }
+
+[dependencies.sel4-panicking]
+path = "../../../../rust-sel4/crates/sel4-panicking"
+features = ["personality", "panic-handler", "alloc"]
+
+[[bin]]
+name = "luna-service"
+path = "src/bin/luna-service.rs"
+
+[[bin]]
+name = "app-endpoint"
+path = "src/bin/app-endpoint.rs"
+
+[[bin]]
+name = "app-memory-read"
+path = "src/bin/app-memory-read.rs"
+
+[[bin]]
+name = "app-memory-write"
+path = "src/bin/app-memory-write.rs"
+
+[[bin]]
+name = "app-device"
+path = "src/bin/app-device.rs"
+
+[[bin]]
+name = "app-resource"
+path = "src/bin/app-resource.rs"

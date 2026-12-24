@@ -3,11 +3,13 @@ name: LunaCore Step 2 — Reproducible Build and QEMU Boot
 on:
   push:
     branches:
-      - phase2/lunacore-boot-validation
+      - main
     paths:
       - "platform/lunacore/**"
       - "patches/lunacore/**"
       - "scripts/lunacore-step2-*.sh"
+      - "scripts/lunacore-step4-build.sh"
+      - "platform/lunacore/step4/**"
       - ".github/workflows/lunacore-step2.yml"
   workflow_dispatch:
 
@@ -15,7 +17,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: lunacore-step2-${{ github.ref }}
+  group: lunacore-step2-step4-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:

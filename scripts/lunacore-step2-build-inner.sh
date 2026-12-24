@@ -254,3 +254,9 @@ PY
 log "Positive QEMU log: $QEMU_LOG"
 log "Negative QEMU log: $FAIL_LOG"
 log "Step 2 artifacts: $ARTIFACTS"
+
+# Step 4 is a separate workspace and boot image. Step 2 has completed its
+# unchanged clean-build comparison and positive/negative QEMU regression first.
+export ARTIFACTS RUST_SEL4_TARGET
+log "Starting the independent Step 4 capability-isolation image"
+bash "$ROOT/scripts/lunacore-step4-build.sh"

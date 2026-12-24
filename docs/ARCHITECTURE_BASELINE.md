@@ -1,8 +1,8 @@
 # LunaOS Architecture Baseline
 
 **Status:** Proposed system baseline for review. This document defines the target architecture; it does not claim that the proposed services exist.
-**Architecture branch:** phase3/system-architecture
-**Evidence baseline:** LunaOS main at e6866f8439e194cbebde27b9b32c8a898b1ec0a2540b00f9f3e65a8ff01e3ad2; Step 1 audit commit b7024e9207cea8a39e90f020a6d4a9e982835d9da53e0e864ed19fd1375b5633; Step 2 validation run head 136c093ff5b4f357313346457f7f731f77771c4e73837c0bf48e370cecbb7492.
+**Merged into:** `main` via pull request #3
+**Evidence baseline:** Phase 1 audit commit `b7024e9207cea8a39e90f020a6d4a9e982835d9da53e0e864ed19fd1375b5633`; Step 2 validation run 51377624105; Phase 3 architecture documents merged into `main` via PR #3.
 **Architecture decision:** LunaOS boots and owns the physical machine with seL4. ORBIT is a small, capability-governed user-space system of services above seL4. Linux is not a peer kernel; it is an optional future guest managed by an seL4 VMM.
 
 ---
