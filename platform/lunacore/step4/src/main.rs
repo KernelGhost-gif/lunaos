@@ -429,7 +429,7 @@ fn spawn_task<'a>(
         let _canary_frame = map_service_canary(
             allocator,
             child_space.vspace,
-            child_space.image_base,
+            child_space.mapped_footprint.clone(),
         );
     }
 
