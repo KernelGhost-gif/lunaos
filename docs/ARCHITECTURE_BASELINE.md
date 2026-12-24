@@ -254,7 +254,8 @@ The classifications below are deliberately narrow.
 
 - Step 2 built the pinned seL4 17.0.0 kernel and AArch64 root-task image for QEMU ARM virt; the root-task ELF matched across two clean builds.
 - The combined image booted under QEMU TCG, dropped to user space, initialized the supplied VirtIO block device, printed its 16 MiB capacity, emitted exactly one LUNACORE_READY marker, and reached the existing serial TUI.
-- The negative no-disk QEMU test did not emit the marker and produced the expected VirtIO initialization error.
+- The negative no-disk QEMU test did not emit the marker and produced the expected VirtIO initialization error. The serial trace then showed a panic at the existing expect call followed by an unknown capability fault; this is a fail-stop test path, not graceful recovery.
+- The pinned rust-sel4 world configuration set KernelVerificationBuild to off. The official QEMU ARM virt platform page labels the target as simulation-only and its proof status as N/A; QEMU boot success is not proof of seL4 security properties.
 - The artifact's 17 files pass their uploaded SHA256SUMS checks.
 
 This proves a successful boot and initialization milestone in that exact virtual environment. It does not prove verified seL4 security properties or the proposed service architecture.
@@ -290,6 +291,14 @@ This proves a successful boot and initialization milestone in that exact virtual
 - Whether an optional Linux guest is sufficiently valuable to justify the VMM/device-model TCB.
 
 ## 12. Source and reference baseline
+
+## Source recovery limitations
+
+The audit branch, Step 2 branch, issue #1, source trees, current documents, ADRs and Step 2 Actions artifacts were inspected directly at the revisions linked below. A targeted search of the available conversation and Library files did not locate the named WhatsApp export (“WhatsApp Chat with Bhuvan Suhith Friend”), a complete prior-chat archive, or the screenshot set referenced in earlier discussion. Issue #1 contains an image attachment, but that attachment was not independently retrieved and reviewed as an architecture source. No unverified chat paraphrase or screenshot interpretation is used as evidence here. The accessible written issue and repository code are the source of record for this baseline.
+
+The current main README and earlier ARCHITECTURE, THREAT_MODEL and ORBIT_INTEGRATION documents still describe the previous Linux-first design. They are preserved as evidence and as useful Linux-guest compatibility material; they are not the authoritative statement of the new seL4-native target. Update the user-facing README only after this architecture baseline is reviewed.
+
+The documented UEFI boot sequence is the intended reference model, not a claim that all future embedded boards use UEFI. Some ARM boards use a SoC ROM, trusted firmware, U-Boot or vendor-specific stages. The physical reference board must define the real authenticated boot chain, revocation and recovery policy before hardware security claims are made.
 
 ### LunaOS and project repositories
 
