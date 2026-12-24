@@ -21,7 +21,7 @@ lb config \
     --bootloaders grub-pc,grub-efi \
     --archive-areas 'main contrib non-free-firmware' \
     --apt-recommends false \
-    --debian-installer false \
+    --debian-installer none \
     --security false \
     --linux-packages none \
     --initsystem systemd \
