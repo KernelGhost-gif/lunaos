@@ -16,6 +16,7 @@ required = {
     "experimental status disclosure": 'not yet delivered by this preview' in installer,
     "TUI destructive confirmation": 'FINAL DISK CONFIRMATION' in tui,
     "hybrid ISO output": 'iso-hybrid' in builder,
+    "GRUB 2 BIOS and UEFI live boot": '--bootloaders grub-pc,grub-efi' in builder,
 }
 failed = [name for name, passed in required.items() if not passed]
 for name, passed in required.items():
