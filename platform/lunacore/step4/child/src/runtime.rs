@@ -37,6 +37,6 @@ fn get_ipc_buffer() -> *mut sel4::IpcBuffer {
     unsafe extern "C" {
         static _end: usize;
     }
-    let address = ptr::addr_of!(_end).next_multiple_of(4096);
+    let address = (ptr::addr_of!(_end) as usize).next_multiple_of(4096);
     address as *mut sel4::IpcBuffer
 }
