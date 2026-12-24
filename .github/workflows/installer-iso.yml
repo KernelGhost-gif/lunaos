@@ -40,8 +40,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            live-build debootstrap xorriso squashfs-tools grub-pc-bin grub-efi-amd64-bin \
-            mtools dosfstools qemu-system-x86 ovmf socat python3-pil
+            qemu-system-x86 ovmf socat python3-pil
 
       - name: Validate installer scripts and security baseline
         run: |
@@ -52,8 +51,20 @@ jobs:
           python3 installer/tests/validate-installer.py
           python3 scripts/check_security_baseline.py
 
-      - name: Build hybrid installer ISO
-        run: sudo ./installer/build-iso.sh "$PWD/dist"
+      - name: Build hybrid installer ISO with Debian 13 live-build
+        run: |
+          docker --version
+          sudo docker run --privileged --rm \
+            -v "$GITHUB_WORKSPACE:/workspace" \
+            -w /workspace \
+            debian:trixie \
+            bash -Eeuo pipefail -c '
+              apt-get update
+              DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+                live-build debootstrap xorriso squashfs-tools grub-pc-bin \
+                grub-efi-amd64-bin mtools dosfstools ca-certificates
+              ./installer/build-iso.sh ./dist
+            '
 
       - name: Boot the ISO in QEMU and capture the real installer screen
         env:
