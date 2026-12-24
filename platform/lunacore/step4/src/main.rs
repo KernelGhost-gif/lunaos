@@ -546,7 +546,7 @@ fn mint_root<T: sel4::CapType>(
     let slot_index = allocator.allocate_slot_index();
     sel4::init_thread::slot::CNODE
         .cap()
-        .absolute_cptr(sel4::init_thread::Slot::<T>::from_index(slot_index))
+        .absolute_cptr(sel4::init_thread::Slot::<T>::from_index(slot_index).cptr())
         .mint(
             &sel4::init_thread::slot::CNODE.cap().absolute_cptr(source),
             rights,
@@ -564,7 +564,7 @@ fn mint_into_child<T: sel4::CapType>(
     badge: sel4::Word,
 ) {
     child_cnode
-        .absolute_cptr_from_bits_with_depth(child_slot, CSPACE_SIZE_BITS)
+        .absolute_cptr_from_bits_with_depth(child_slot as sel4::Word, CSPACE_SIZE_BITS)
         .mint(
             &sel4::init_thread::slot::CNODE.cap().absolute_cptr(source),
             rights,
@@ -615,7 +615,7 @@ fn wait_notification(notification: sel4::cap::Notification) {
 fn delete_init_cap<T: sel4::CapType>(slot: sel4::init_thread::Slot<T>) {
     sel4::init_thread::slot::CNODE
         .cap()
-        .absolute_cptr(slot)
+        .absolute_cptr(slot.cptr())
         .delete()
         .expect("failed to delete an unused initial capability");
 }
