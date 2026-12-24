@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-only
+set -Eeuo pipefail
+
+TITLE='LunaOS • EXPERIMENTAL INSTALLER'
+
+command -v whiptail >/dev/null 2>&1 || { echo 'whiptail is required.' >&2; exit 1; }
+command -v lsblk >/dev/null 2>&1 || { echo 'lsblk is required.' >&2; exit 1; }
+
+if ! whiptail --title "$TITLE" --yesno \
+    'Install the LunaOS experimental preview?\n\nThis release installs a Debian 13 base with LunaOS project branding. The planned hardened kernel, verified boot chain, immutable root, and application sandbox are not yet integrated.\n\nThe selected disk will be erased.' 17 76; then
+    exit 0
+fi
+
+mapfile -t DISKS < <(lsblk --nodeps --noheadings --paths --output NAME,SIZE,MODEL,TYPE | awk '$4 == "disk" { print $1 "|" $2 " " $3 }')
+((${#DISKS[@]} > 0)) || { whiptail --title "$TITLE" --msgbox 'No installable disks were detected.' 8 58; exit 1; }
+
+MENU=()
+for item in "${DISKS[@]}"; do
+    device=${item%%|*}
+    label=${item#*|}
+    MENU+=("$device" "$label")
+done
+DEVICE=$(whiptail --title "$TITLE" --menu 'Choose the disk to install LunaOS on.' 18 76 8 "${MENU[@]}" 3>&1 1>&2 2>&3) || exit 0
+
+HOSTNAME=$(whiptail --title "$TITLE" --inputbox 'Choose a device name:' 9 64 'lunaos' 3>&1 1>&2 2>&3) || exit 0
+USERNAME=$(whiptail --title "$TITLE" --inputbox 'Create your account username:' 9 64 'luna' 3>&1 1>&2 2>&3) || exit 0
+PASSWORD=$(whiptail --title "$TITLE" --passwordbox 'Create a password (at least 8 characters):' 9 64 3>&1 1>&2 2>&3) || exit 0
+PASSWORD_CONFIRM=$(whiptail --title "$TITLE" --passwordbox 'Enter the password again:' 9 64 3>&1 1>&2 2>&3) || exit 0
+[[ "$PASSWORD" == "$PASSWORD_CONFIRM" ]] || { whiptail --title "$TITLE" --msgbox 'The passwords do not match.' 8 52; exit 1; }
+
+if ! whiptail --title 'FINAL DISK CONFIRMATION' --yesno \
+    "The entire disk $DEVICE will be erased and repartitioned.\n\nA Debian 13 base system will be installed. This operation cannot be undone.\n\nContinue?" 13 76; then
+    exit 0
+fi
+
+LOG=$(mktemp)
+export LUNAOS_DISK_ERASE_CONFIRM="$DEVICE"
+if printf '%s\n' "$PASSWORD" | sudo -n --preserve-env=LUNAOS_DISK_ERASE_CONFIRM \
+    /usr/local/sbin/lunaos-install "$DEVICE" "$HOSTNAME" "$USERNAME" base 2>&1 \
+    | tee "$LOG" \
+    | while IFS= read -r line; do
+        if [[ "$line" == LUNA_PROGRESS$'\t'* ]]; then
+            IFS=$'\t' read -r _ percent message <<< "$line"
+            printf '%s\n# %s\n' "$percent" "$message"
+        fi
+    done \
+    | whiptail --title 'INSTALLING LUNAOS' --gauge 'Preparing the installation…' 10 76 0; then
+    whiptail --title 'INSTALLATION COMPLETE' --msgbox \
+        "LunaOS preview has been installed on $DEVICE.\n\nRemove the USB installer and reboot. The installed system is an experimental Debian-based preview." 11 74
+else
+    whiptail --title 'INSTALLATION FAILED' --textbox "$LOG" 22 78
+    rm -f "$LOG"
+    exit 1
+fi
+rm -f "$LOG"
