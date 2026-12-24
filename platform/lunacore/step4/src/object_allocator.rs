@@ -51,7 +51,7 @@ impl ObjectAllocator {
             let slot = sel4::init_thread::Slot::<sel4::cap_type::Untyped>::from_index(slot_index);
             sel4::init_thread::slot::CNODE
                 .cap()
-                .absolute_cptr(slot)
+                .absolute_cptr(slot.cptr())
                 .delete()
                 .expect("failed to delete an original boot untyped capability");
         }
@@ -84,7 +84,7 @@ impl ObjectAllocator {
         sel4::init_thread::slot::CNODE
             .cap()
             .absolute_cptr(
-                sel4::init_thread::Slot::<sel4::cap_type::Endpoint>::from_index(slot_index),
+                sel4::init_thread::Slot::<sel4::cap_type::Endpoint>::from_index(slot_index).cptr(),
             )
             .mint(
                 &sel4::init_thread::slot::CNODE.cap().absolute_cptr(source),
@@ -150,7 +150,7 @@ impl ObjectAllocator {
     pub(crate) fn delete_slot<T: sel4::CapType>(&self, slot_index: usize) {
         sel4::init_thread::slot::CNODE
             .cap()
-            .absolute_cptr(sel4::init_thread::Slot::<T>::from_index(slot_index))
+            .absolute_cptr(sel4::init_thread::Slot::<T>::from_index(slot_index).cptr())
             .delete()
             .expect("failed to delete a temporary capability slot");
     }
