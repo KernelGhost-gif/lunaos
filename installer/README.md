@@ -6,13 +6,15 @@ This repository builds a **text-based, bootable x86-64 installer ISO**. The live
 
 ## Build
 
-On a Debian 13 or Ubuntu 24.04 x86-64 build host with internet access:
+On a Debian 13 x86-64 build host with internet access (the workflow uses the Debian 13 `live-build` package):
 
 ```sh
 sudo apt-get update
 sudo apt-get install live-build debootstrap xorriso squashfs-tools grub-pc-bin grub-efi-amd64-bin mtools dosfstools
 sudo ./installer/build-iso.sh
 ```
+
+On Ubuntu 24.04, use a Debian 13 container for the ISO build because Ubuntu Noble ships an older `live-build` that lacks the plural `--bootloaders` option used for the BIOS+UEFI image. The GitHub Actions workflow performs this containerized build automatically.
 
 The output is `dist/lunaos-installer-amd64.iso`, with a matching SHA-256 file. The build downloads Debian packages. Installing to a disk also requires internet access because the target Debian base is downloaded during installation.
 
