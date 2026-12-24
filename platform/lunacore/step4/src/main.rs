@@ -513,7 +513,6 @@ fn spawn_task<'a>(
         "CAPINV|id={}-tcb|type=TCB|owner=bootstrap|recipient=bootstrap|task={}|root_cap_slot={}|rights=administer-task|purpose=task lifecycle and fault containment|state=retained_root",
         role,
         role,
-        role,
         tcb_slot
     );
     sel4::debug_println!(
