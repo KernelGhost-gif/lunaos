@@ -17,7 +17,7 @@ pub(crate) struct ChildVSpace {
     pub(crate) vspace: sel4::cap::VSpace,
     pub(crate) ipc_buffer_addr: usize,
     pub(crate) ipc_buffer_cap: sel4::cap::Granule,
-    pub(crate) image_base: usize,
+    pub(crate) mapped_footprint: Range<usize>,
 }
 
 pub(crate) fn create_child_vspace<'a>(
@@ -67,31 +67,34 @@ pub(crate) fn create_child_vspace<'a>(
         vspace: child_vspace,
         ipc_buffer_addr,
         ipc_buffer_cap,
-        image_base: image_footprint.start,
+        mapped_footprint: image_footprint.start..(image_footprint.end + GRANULE_SIZE),
     }
 }
 
 pub(crate) fn map_service_canary(
     allocator: &mut ObjectAllocator,
     vspace: sel4::cap::VSpace,
-    service_image_base: usize,
+    mapped_footprint: Range<usize>,
 ) -> sel4::cap::Granule {
-    // The ELF image and this canary VA share the first AArch64 translation-table
-    // level. Reuse that root table and allocate only lower-level tables for the
-    // canary region; remapping an already-populated root slot would fail.
-    let root_span = 1usize << sel4::vspace_levels::span_bits(1);
-    assert_eq!(
-        round_down(service_image_base, root_span),
-        round_down(CANARY_VADDR, root_span),
-        "service canary must share the existing top-level VSpace region"
-    );
-    map_intermediate_translation_tables(
-        allocator,
-        vspace,
-        CANARY_VADDR..(CANARY_VADDR + GRANULE_SIZE),
-        2,
-        "service-canary",
-    );
+    // Reuse every translation-table object whose span already intersects the
+    // ELF + IPC-buffer mapping. Allocate only from the first level whose table
+    // region is not covered; remapping an existing table slot would fail.
+    let first_unmapped_level =
+        (1..sel4::vspace_levels::NUM_LEVELS).find(|level| {
+            let span_bytes = 1usize << sel4::vspace_levels::span_bits(*level);
+            let table_start = round_down(CANARY_VADDR, span_bytes);
+            let table_end = table_start + span_bytes;
+            table_end <= mapped_footprint.start || table_start >= mapped_footprint.end
+        });
+    if let Some(first_level) = first_unmapped_level {
+        map_intermediate_translation_tables(
+            allocator,
+            vspace,
+            CANARY_VADDR..(CANARY_VADDR + GRANULE_SIZE),
+            first_level,
+            "service-canary",
+        );
+    }
 
     let frame = allocator.allocate_fixed_sized::<sel4::cap_type::Granule>();
     frame
