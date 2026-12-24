@@ -30,7 +30,7 @@ sudo apt-get install live-build debootstrap xorriso squashfs-tools grub-pc-bin g
 sudo ./installer/build-iso.sh
 ```
 
-The resulting `dist/lunaos-installer-amd64.iso` is an installer preview, not a production LunaOS release. Its limitations are disclosed in the live installer and installed system.
+The build uses Debian 13 `live-build` so it can include both GRUB 2 BIOS and UEFI boot paths. Ubuntu 24.04 users should use the Debian 13 containerized command documented in [installer/README.md](installer/README.md). The resulting `dist/lunaos-installer-amd64.iso` is an installer preview, not a production LunaOS release. Its limitations are disclosed in the live installer and installed system.
 
 ## Repository layout
 
