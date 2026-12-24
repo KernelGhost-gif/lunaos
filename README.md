@@ -1,38 +1,58 @@
 # LunaOS
 
-**LunaOS is a security-first Linux desktop operating system project.** Its design goal is to make isolation, least privilege, verified software and understandable privacy controls the default, while delivering a polished, coherent desktop experience.
+**LunaOS is a security-first, TUI-first operating-system project built around seL4.** Its target design makes capability-based isolation and explicit resource authority the primary application boundary. A secure boot/update chain, production supervisor, package manager and user-facing services are still under development.
 
-> **Project status: bootstrap / architecture stage.** This repository does not yet contain a bootable OS, kernel tree, installer, package manager, app manager, compositor or a completed application sandbox. The files added so far are hardening inputs and specifications. They become protections only after they are integrated into a built image and verified on real hardware and adversarial test systems.
+> **Current status:** the repository contains an evidence-backed architecture baseline, a reproducible AArch64 seL4/QEMU bring-up, and a growing set of prototypes. The successful Step 2 QEMU run validates a specific simulation configuration and initialization path; it does not prove the security of a complete LunaOS system or validate physical hardware.
 
-## Security objective
+## Target architecture
 
-“Most secure OS” is an aspiration, not a verifiable security property. No operating system can guarantee safety against every kernel flaw, hardware defect, malicious firmware, compromised signing authority or undiscovered side channel. LunaOS will instead publish a precise threat model, enforce secure defaults, test each security boundary, disclose residual risks, and refuse to silently fall back to weaker isolation.
+LunaOS has one hardware-owning kernel in its initial design: **seL4 / LunaCore**.
 
-## Intended architecture
+- **LunaCore** is the seL4 kernel platform and its minimal bootstrap. It owns the physical-machine boundary after handoff and creates isolated user-level service tasks.
+- **ORBIT** is a family of user-space services above seL4: a narrow supervisor, policy evaluation, and resource brokers. It is not a second kernel and must not receive unrestricted authority simply because it is the enforcement layer.
+- **LunaPM** is the planned package, module and system-update manager. It must verify repository metadata and artifacts and use transactional installation; it is not yet a production package manager.
+- **Tell** is the intended module language. Its compiler, grammar, runtime and stable IPC ABI remain unspecified and unimplemented.
+- **The first user environment is TUI-first.** Login, console, service diagnostics, package operations and permission workflows are intended to work without a desktop shell.
 
-- **Linux kernel:** a maintained upstream kernel with a reviewed hardening configuration, minimal drivers, signed modules, kernel lockdown, SELinux in enforcing mode, Landlock and seccomp.
-- **ORBIT:** one isolated runtime instance per application, using Linux user/PID/mount/network/IPC/UTS namespaces, cgroup v2 limits and a private filesystem. ORBIT is a separate project and is currently an experimental prototype; its own release-readiness documentation lists material gaps. LunaOS will not treat it as a hostile-workload security boundary until those gaps are closed and independently tested.
-- **Layered app confinement:** SELinux domain separation, Landlock filesystem restrictions, a per-app seccomp allow-list, no ambient capabilities, a private network namespace by default, and explicit device/IPC access through brokers.
-- **Verified boot and storage:** UEFI Secure Boot, measured boot where TPM 2.0 is available, signed boot artifacts, immutable system partitions protected by dm-verity, and fs-verity for supported independently updated executable files.
-- **Trusted updates:** TUF-style metadata, offline threshold-protected root keys, signed artifacts, freshness and rollback checks, SBOMs, build provenance and reproducible-build verification.
-- **Desktop:** a Wayland-first shell with explicit permission portals. Apps should never receive broad access to the user's home directory, global display, microphone, camera, clipboard or devices just because they were installed.
+The target boot topology is:
 
-The boundaries are described in [the architecture](docs/ARCHITECTURE.md), [threat model](docs/THREAT_MODEL.md), [ORBIT integration plan](docs/ORBIT_INTEGRATION.md), [advanced security ideas](docs/ADVANCED_SECURITY_IDEAS.md), and [desktop UX direction](docs/DESKTOP_UX.md).
+`Firmware / UEFI → authenticated loader (planned) → seL4 / LunaCore → isolated native services and ORBIT`
 
-The Qt 6 / QML Wayland desktop shell lives in a separate repository: [KernelGhost-gif/lunaos-desktop](https://github.com/KernelGhost-gif/lunaos-desktop). This repository (`lunaos`) contains no QML or desktop shell code.
+Linux is **not** a peer kernel launched beside seL4 by GRUB. A Linux environment may be added later as an optional guest under an seL4-managed VMM, only if compatibility needs justify the additional trusted computing base. GNOME/KDE would belong inside that optional guest, not in the minimal host.
+
+See [Architecture Baseline](docs/ARCHITECTURE_BASELINE.md), [Component Boundaries](docs/COMPONENT_BOUNDARIES.md), [Boot and Execution](docs/BOOT_AND_EXECUTION.md), [Architecture Decisions](docs/ARCHITECTURE_DECISIONS.md), and [Security Architecture](docs/SECURITY_ARCHITECTURE.md).
+
+## Verified work and limitations
+
+| Work | Evidence | What it does not establish |
+|---|---|---|
+| Foundation audit | [Foundation Audit](docs/FOUNDATION_AUDIT.md) | Does not mean all proposed features exist |
+| Step 2 seL4 bring-up | [Step 2 validation contract](docs/LUNACORE_STEP2.md), CI run [51377624105](https://github.com/KernelGhost-gif/lunaos/actions/runs/51377624105) | QEMU simulation only; no physical-board or whole-system security proof |
+| Architecture baseline | The documents linked above | Target design, not an implemented service graph |
+| Debian text installer preview | [Installer documentation](installer/README.md) | Installs a Debian 13 preview base with LunaOS branding; it is not the LunaCore/seL4 boot path |
+
+The installer preview is maintained as an experimental convenience artifact. It does not install the planned seL4 kernel, ORBIT supervisor, LunaPM, Tell runtime, Secure Boot chain, immutable system image or production update system. Do not describe it as a security-hardened LunaOS release.
+
+No current QEMU result establishes IOMMU/SMMU or DMA isolation, physical firmware behavior, production Secure Boot, TPM sealing, anti-rollback updates, or formal verification of the composed system. Those require separate implementations and evidence.
 
 ## Repository layout
 
-| Path | Purpose | Status |
-|---|---|---|
-| `security/kernel/` | Linux Kconfig hardening fragment | Initial fragment; target-kernel merge still required |
-| `security/boot/` | Secure boot command-line policy | Reference input; not yet installed by a bootloader |
-| `security/sysctl/` | Runtime kernel hardening defaults | Reference input; must be validated against target kernel |
-| `security/policies/` | Default-deny application policy example | Specification only; no policy engine yet |
-| `scripts/check_security_baseline.py` | Static policy consistency checks | Implemented |
-| `.github/workflows/` | Baseline regression check | Implemented |
+| Path | Purpose |
+|---|---|
+| `docs/FOUNDATION_AUDIT.md` | Evidence-backed audit of existing repositories and implementation |
+| `docs/ARCHITECTURE_BASELINE.md` | Chosen seL4-owned hardware topology |
+| `docs/COMPONENT_BOUNDARIES.md` | Service, ORBIT and application authority boundaries |
+| `docs/BOOT_AND_EXECUTION.md` | Target boot and service lifecycle |
+| `docs/ARCHITECTURE_DECISIONS.md` | Explicit architecture decisions and rejected alternatives |
+| `docs/SECURITY_ARCHITECTURE.md` | Boot, storage, update, DMA and application security model |
+| `docs/ROADMAP.md` | Ordered implementation phases and exit criteria |
+| `platform/lunacore/` | Pinned seL4 bring-up and validation inputs |
+| `security/` | Earlier Linux hardening reference inputs; not the native seL4 enforcement layer |
+| `installer/` | Experimental Debian-based installer preview |
 
-## First checks
+The original Linux-specific ADRs and hardening examples remain as historical and optional Linux-guest reference material. They are not substitutes for native seL4 capability enforcement.
+
+## First check
 
 Requirements: Python 3.11 or newer.
 
@@ -40,19 +60,18 @@ Requirements: Python 3.11 or newer.
 python3 scripts/check_security_baseline.py
 ```
 
-This verifies that the checked-in baseline inputs remain internally consistent. It does **not** build a kernel, load SELinux policy, launch ORBIT, install Landlock/seccomp filters, test Secure Boot, or prove sandbox escape resistance.
+This runs static consistency checks against the checked-in Linux hardening reference inputs. It does not build or boot the seL4 kernel, run ORBIT, enforce capabilities, install SELinux/Landlock/seccomp, test Secure Boot, or prove sandbox isolation.
 
 ## Security principles
 
-1. **Default deny.** No app capabilities, host paths, devices or network access unless a narrowly scoped policy explicitly grants them.
-2. **One app, one identity, one sandbox.** Do not share an app UID, writable root, network namespace or cgroup between unrelated applications.
-3. **Kernel-enforced boundaries.** UI prompts are not security controls. The kernel and narrow brokers enforce the resulting permission.
-4. **Monotonic confinement.** A running app may gain additional restrictions, not silently widen its authority. Broader permission changes require a new, reviewed launch.
-5. **Fail closed.** Missing Landlock, SELinux, seccomp or required namespace support must block an untrusted app launch rather than downgrade it.
-6. **Small privileged TCB.** The desktop shell and app UI never run as root. Privileged operations are exposed through a small, auditable broker with typed requests.
-7. **Verifiable software.** Signed updates, rollback protection, build provenance, dependency review and an auditable vulnerability-response process are release requirements.
-8. **Evidence over claims.** A passing unit test or CI build is not a security certification. Escape testing, fuzzing, hardware validation and independent review are required.
+1. **Default deny:** applications receive only capabilities explicitly required for their service contract.
+2. **Separate tasks:** untrusted applications run in independent CSpaces, VSpaces and TCBs.
+3. **Kernel-enforced authority:** interface prompts are not security controls; seL4 capabilities and narrow brokers enforce access.
+4. **Bounded resources:** object pools, memory, scheduling and device access have explicit limits.
+5. **Fail closed:** failed authorization, object construction or service health must not silently widen privilege.
+6. **Small privileged TCB:** the bootstrap and supervisor remain narrow, auditable and subject to authority-reduction work.
+7. **Evidence over claims:** a green build or QEMU screenshot is not a security certification. Hardware validation, adversarial tests and independent review remain required.
 
 ## License
 
-Original LunaOS project files in this repository are licensed under **GPL-3.0-only**; see [LICENSE](LICENSE). This does not relicense Linux, ORBIT, firmware, third-party libraries, desktop components or packages. Each imported component retains its own copyright and license notices. Distributions must ship a complete per-component license inventory and corresponding source where required.
+Original LunaOS project files in this repository are licensed under **GPL-3.0-only**; see [LICENSE](LICENSE). Imported components retain their own copyright and license notices.
