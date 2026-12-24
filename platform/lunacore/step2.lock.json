@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "purpose": "LunaCore Step 2 reproducible source and build-input lock",
+  "target": {
+    "architecture": "AArch64",
+    "platform": "qemu-arm-virt",
+    "sel4_arch": "aarch64",
+    "sel4_kernel_mode": "EL2",
+    "kernel_cpu": "cortex-a57",
+    "qemu_machine": "virt,virtualization=on",
+    "vcpus": 2,
+    "memory_mib": 2048,
+    "emulation": "TCG",
+    "root_task_target": "aarch64-sel4"
+  },
+  "orbit": {
+    "repository": "https://github.com/Neonwave175/Orbit.git",
+    "revision": "4c3453b2d3cec2699a04d53c904a9d8439de9557bf462ba65004b0439987a3c9",
+    "l4_cargo_lock_git_blob": "d1935ca2ef29ac260a6347b246de03d930aa34c5581d84b5124f414982adb353",
+    "l4_toolchain_git_blob": "3d33736cb77eb42d60e22f5db449a61332c25860e4e09288a53c4fc59cc8b6b4",
+    "l4_target_spec_git_blob": "47b0720e3ffc95794b68b3107ada6f7aef06221665ae73d257c11ddc72d778b0",
+    "l4_cargo_config_git_blob": "aac471e91d005ba395fdda0f6f1780b7467e0346b5c70615669951803add2cd7",
+    "l4_main_git_blob_before_ready_marker": "9ab73d7cd31e7e3f198d216e8086977dedc6ec6d440bb2e619a28ad708e3f616",
+    "l4_manifest_git_blob": "d04a9e7c403654edc0fe711810d939259e98a6684da786426ecb90c85695cd17"
+  },
+  "rust_sel4": {
+    "repository": "https://github.com/seL4/rust-sel4.git",
+    "revision": "f631577eb7def6fe6fb57fcaf7b8fd61bf144fcc",
+    "cargo_lock_git_blob": "23104282fd2ad1cd43533adca6c722ef6467d2d6",
+    "rust_toolchain": "nightly-2026-10-28",
+    "required_components": [
+      "rust-src",
+      "rustc-dev",
+      "llvm-tools-preview",
+      "rust-analyzer"
+    ],
+    "compatible_sel4_release": "17.0.0",
+    "aarch64_target_spec_git_blob": "a97b5039655bb7978a42da9ad8e0dc600277873b",
+    "build_lock_semantics": "Cargo.lock and SHA-256 registry checksums are enforced with --locked; git dependencies in manifests have fixed revisions.",
+    "rust_toolchain_git_blob": "88eeb7058bbc9965a3bb91bea7c79d3366963aec",
+    "build_dependencies": [
+      "nixpkgs pinned by the keep/53c4f440db47a727388f489cf349175c tag and archive SHA-256",
+      "CMake and Ninja",
+      "device-tree compiler (dtc)",
+      "libxml2",
+      "Python 3.12 and seL4 Python build dependencies",
+      "pinned QEMU 9.0.0 and two content-hashed patches",
+      "AArch64 bare-metal cross compiler from the pinned nixpkgs snapshot",
+      "libclang/bindgen hook from the pinned nixpkgs snapshot",
+      "Rust standard library sources from the pinned nightly rust-src component",
+      "Cargo registry dependency archives verified by Cargo.lock checksums"
+    ]
+  },
+  "sel4": {
+    "repository": "https://github.com/seL4/seL4.git",
+    "release_tag": "17.0.0",
+    "revision": "62e345c240a15671484530b4e6e069ce266c28d7",
+    "revision_source": "seL4/rust-sel4@f631577eb7def6fe6fb57fcaf7b8fd61bf144fcc hacking/nix/scope/sources.nix"
+  },
+  "nix": {
+    "installer_action": "cachix/install-nix-action",
+    "installer_action_revision": "3dc140bfc76c49fbd4dd958429132e3746bcb086",
+    "version": "2.35.6",
+    "nixpkgs_repository": "https://github.com/coliasgroup/nixpkgs",
+    "nixpkgs_revision": "53c4f440db47a727388f489cf349175c26c1448d",
+    "nixpkgs_keep_tag": "keep/53c4f440db47a727388f489cf349175c",
+    "nixpkgs_archive_sha256": "sha256:0ky3yigb0w8g53r95341idr4pg5d81j0fi1bx67gywp225aaazpi"
+  },
+  "qemu": {
+    "package": "seL4 rust-sel4 Nix attribute pkgs.build.this.qemuForSeL4",
+    "version": "9.0.0",
+    "source_url": "https://download.qemu.org/qemu-9.0.0.tar.xz",
+    "source_sha256": "sha256-MnCKxmww2MiSYz6paMdxwcdtWX1w3erSGg0izPOG2mk=",
+    "patches": [
+      {
+        "revision": "7994b0d17da7dbf1cf2da3e6555914e23559b23e",
+        "sha256": "sha256-o5Z1LYF6pwqBGrP4AYOIXmhSg75w7mIRuxvj2ZCO+HY="
+      },
+      {
+        "revision": "db69d0a7dc0af9d8130328347fdd81ab5fa9e352",
+        "sha256": "sha256-12uGZRO6T1uWYvblAx5/FdRsuZZ1B1iWT9ZxpN3Qga0="
+      }
+    ]
+  },
+  "build_host": {
+    "github_actions_runner": "ubuntu-24.04",
+    "note": "The hosted runner image itself is a mutable service image. Build compilers, CMake/Ninja dependencies, seL4, QEMU and Rust toolchain are supplied by the pinned rust-sel4 Nixpkgs snapshot and Rust toolchain above."
+  },
+  "diagnostic_overlay": {
+    "patch": "patches/lunacore/0001-ready-marker.patch",
+    "purpose": "Emit exactly one LUNACORE_READY marker after the existing VirtIO block initialization succeeds and immediately before the existing serial TUI starts.",
+    "does_not_change": [
+      "kernel configuration",
+      "capability layout",
+      "device mappings",
+      "policy storage",
+      "disk key handling",
+      "bootloader",
+      "runtime architecture"
+    ]
+  },
+  "scope_exclusions": [
+    "Linux guest",
+    "ORBIT/ORBITED integration",
+    "disk encryption or key handoff",
+    "production authentication",
+    "package management",
+    "Tell runtime",
+    "desktop session"
+  ]
+}

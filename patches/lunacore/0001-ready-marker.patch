@@ -1,0 +1,14 @@
+diff --git a/L4/src/main.rs b/L4/src/main.rs
+index 9ab73d7..9ab73d7 100644
+--- a/L4/src/main.rs
++++ b/L4/src/main.rs
+@@ -49,6 +49,9 @@ fn main(bootinfo: &sel4::BootInfoPtr) -> ! {
+         read::sector_count(),
+         read::sector_count() / 2048
+     );
++
++    // Step 2 boot sentinel: emitted only after VirtIO block initialisation succeeds.
++    sel4::debug_println!("LUNACORE_READY");
+ 
+     // 64-byte XTS-AES-256 key (replace with your real key provisioning later).
+     let key: [u8; 64] = core::array::from_fn(|i| i as u8);
