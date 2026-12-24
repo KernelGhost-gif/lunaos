@@ -10,10 +10,6 @@ command -v qemu-system-x86_64 >/dev/null
 command -v socat >/dev/null
 command -v python3 >/dev/null
 
-OVMF=$(find /usr/share/OVMF /usr/share/ovmf -type f \
-    \( -name 'OVMF_CODE_4M.fd' -o -name 'OVMF_CODE.fd' \) 2>/dev/null | head -n 1)
-[[ -n "$OVMF" ]] || { echo 'OVMF firmware was not found.' >&2; exit 1; }
-
 WORK=$(mktemp -d)
 MON="$WORK/monitor.sock"
 DISK="$WORK/test-disk.img"
@@ -38,11 +34,38 @@ cleanup() {
 trap cleanup EXIT
 
 [[ -s "$ISO" ]] || { echo "Installer ISO is missing or empty: $ISO" >&2; exit 1; }
+
+# OVMF is a two-part pflash device: a read-only code image plus a writable
+# variables store. Prefer matching 4 MiB images, then matching standard images.
+OVMF_CODE=""
+OVMF_VARS=""
+for code in \
+    /usr/share/OVMF/OVMF_CODE_4M.fd \
+    /usr/share/ovmf/OVMF_CODE_4M.fd \
+    /usr/share/OVMF/OVMF_CODE.fd \
+    /usr/share/ovmf/OVMF_CODE.fd \
+    /usr/share/qemu/OVMF_CODE.fd; do
+    [[ -s "$code" ]] || continue
+    vars="${code/CODE/VARS}"
+    [[ -s "$vars" ]] || continue
+    OVMF_CODE="$code"
+    OVMF_VARS="$vars"
+    break
+done
+if [[ -z "$OVMF_CODE" || -z "$OVMF_VARS" ]]; then
+    echo "A matching non-empty OVMF_CODE/OVMF_VARS pair was not found." >&2
+    find /usr/share -maxdepth 4 -type f -iname '*ovmf*.fd' -print 2>/dev/null >&2 || true
+    exit 1
+fi
+cp "$OVMF_VARS" "$WORK/OVMF_VARS.fd"
+chmod u+w "$WORK/OVMF_VARS.fd"
+
 truncate -s 24G "$DISK"
 
 qemu-system-x86_64 \
     -machine q35,accel=tcg -m 3072 -smp 2 \
-    -bios "$OVMF" \
+    -drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE" \
+    -drive "if=pflash,format=raw,file=$WORK/OVMF_VARS.fd" \
     -drive "if=virtio,file=$DISK,format=raw" \
     -cdrom "$ISO" -boot order=d \
     -display vnc=127.0.0.1:2 \
