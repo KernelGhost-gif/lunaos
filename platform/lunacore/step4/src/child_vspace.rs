@@ -4,7 +4,7 @@ use alloc::vec::Vec;
 use core::ops::Range;
 
 use object::{
-    Object, SegmentFlags,
+    Object, ObjectSegment, SegmentFlags,
     elf::{PF_R, PF_W, PF_X},
 };
 
@@ -236,6 +236,7 @@ fn map_image<'a>(
                         *writable = true;
                     }
                     if p_flags.contains(PF_X) {
+                        *rights = rights.grant(true);
                         *executable = true;
                     }
                 }
