@@ -3,10 +3,10 @@
 #[path = "../runtime.rs"]
 mod runtime;
 
-const REQUEST_LABEL: usize = 0x51;
-const HEARTBEAT_LABEL: usize = 0x52;
-const REQUEST_VALUE: usize = 0x4150_505f_4f4b;
-const HEARTBEAT_VALUE: usize = 0x4842_5f4f_4b;
+const REQUEST_LABEL: sel4::Word = 0x51;
+const HEARTBEAT_LABEL: sel4::Word = 0x52;
+const REQUEST_VALUE: sel4::Word = 0x4150_505f_4f4b;
+const HEARTBEAT_VALUE: sel4::Word = 0x4842_5f4f_4b;
 const SERVICE_POOL_BYTES: usize = 64 * 1024;
 
 fn main() -> ! {
