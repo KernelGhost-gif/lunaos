@@ -5,6 +5,9 @@ set -Eeuo pipefail
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 INSTALLER="$ROOT/installer"
 OUT_DIR=${1:-"$ROOT/dist"}
+# Resolve relative output paths before entering the temporary live-build tree.
+mkdir -p "$OUT_DIR"
+OUT_DIR=$(cd "$OUT_DIR" && pwd)
 WORK_DIR=$(mktemp -d "lunaos-live-build.XXXXXX")
 cleanup() { rm -rf "$WORK_DIR"; }
 trap cleanup EXIT
